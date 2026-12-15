@@ -1,0 +1,1083 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Digital Environment</title><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080b10}canvas{display:block;width:100%;height:100%;touch-action:none;outline:none;}canvas:focus-visible{outline:2px solid #80cfff;outline-offset:-2px;}.account-label{position:absolute;pointer-events:none;display:none;padding:6px 9px;border:1px solid #40546a;background:#17212c;color:#eef5ff;font:500 13px system-ui,sans-serif;white-space:nowrap;max-width:calc(100% - 18px);overflow:hidden;text-overflow:ellipsis;text-decoration:none;cursor:pointer}.account-label:hover{text-decoration:underline}.account-outline{position:absolute;pointer-events:none;display:none;border:2px solid #80cfff;border-radius:50%;box-sizing:border-box}
+.bot-selector{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px;background:#17212c;border:1px solid #40546a;color:#eef5ff;font:13px system-ui,sans-serif}.bot-selector input,.bot-selector button{font:inherit;color:inherit;background:#080b10;border:1px solid #40546a;padding:6px}.bot-selector input{width:64px}.bot-selector button{cursor:pointer}.bot-selector input:focus-visible,.bot-selector button:focus-visible{outline:2px solid #80cfff}
+.formation-selector{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px;background:#17212c;border:1px solid #40546a;color:#eef5ff;font:13px system-ui,sans-serif}.formation-selector select,.formation-selector button{font:inherit;color:inherit;background:#080b10;border:1px solid #40546a;padding:6px;cursor:pointer}</style><style>
+#controlToggle{position:absolute;top:12px;right:12px;z-index:4;font:600 13px system-ui;padding:9px 15px;color:#eef5ff;background:#17212c;border:1px solid #40546a;cursor:pointer}
+#fullControls{position:absolute;top:50px;right:12px;bottom:12px;width:min(390px,calc(100% - 24px));overflow:auto;z-index:4;background:#101720;color:#eef5ff;border:1px solid #40546a;font:13px system-ui;box-sizing:border-box;padding:12px;color-scheme:dark}
+#fullControls[hidden]{display:none}#fullControls h2{font-size:15px;margin:0 0 8px}#fullControls details{border-top:1px solid #334050;padding:9px 0}#fullControls summary{font-weight:600;cursor:pointer}#fullControls label{display:block;margin:7px 0 3px;color:#c6d4e3}#fullControls input,#fullControls select,#fullControls textarea,#fullControls button{box-sizing:border-box;background:#080b10;border:1px solid #40546a;color:inherit;font:inherit;padding:6px;border-radius:3px;min-width:0}#fullControls input,#fullControls select,#fullControls textarea{width:100%}#fullControls textarea{min-height:54px;resize:vertical;font-family:monospace}#fullControls button{cursor:pointer;margin:3px 2px 0 0}#fullControls button:hover,#controlToggle:hover{background:#26384b}#fullControls button:focus-visible,#fullControls input:focus-visible,#fullControls select:focus-visible,#fullControls textarea:focus-visible{outline:2px solid #80cfff}#fullControls .bot-selector,#fullControls .formation-selector{margin:0 0 8px}#fullControls .bot-selector label,#fullControls .formation-selector label{margin:0}#fullControls .bot-selector input{flex:1;min-width:60px;width:auto}#fullControls .formation-selector select{flex:1;min-width:90px;width:auto}#fullControls .bot-selector button,#fullControls .formation-selector button{margin:0}#fullControls .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}#fullControls .row>label{flex:1;min-width:60px}#fullControls .row>button{flex:0 1 auto}#fullControls pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#080b10;padding:8px;max-height:220px;overflow:auto;margin:6px 0}#fullControls .sub{color:#aab9c9;font-size:12px;line-height:1.4}#fullControls .section{margin-top:10px;font-weight:600}#fullControls output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto;padding:6px;color:#cce7ff}
+#fullControls #ctlChatLog{max-height:240px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#080b10;padding:8px;font:12px monospace;color:#d2e7da;border:1px solid #334050}#fullControls #ctlChatPlan{max-height:125px;overflow:auto;font:12px monospace}#fullControls button:disabled{opacity:.55;cursor:wait}</style></head><body><canvas tabindex="0" id="environment" aria-label="3D digital operating environment with 38 account icons and 10000 Nanobots"></canvas><button id="controlToggle" type="button" aria-controls="fullControls" aria-expanded="true">Controls ▾</button><aside id="fullControls" aria-label="Full operating controls"><h2>Operating controls</h2><form class="bot-selector" id="botSelector"><label for="botId">Nanobot ID</label><input id="botId" type="text" inputmode="numeric" pattern="[0-9]{1,5}" maxlength="5" required placeholder="01" aria-label="Nanobot ID"><button type="submit">Select</button></form><div class="formation-selector"><label for="formationType">Form</label><select id="formationType"><option value="car">Car</option><option value="drone">Drone</option><option value="tank">Tracked vehicle</option></select><button type="button" id="assembleForm">Assemble</button><button type="button" id="releaseForm">Separate</button></div><output id="ctlResult" aria-live="polite"></output>
+<details open id="ctlChatSection"><summary>Nanobot chat / live console</summary><label>Target IDs (auto, selected, all, or ranges)<input id="ctlChatTarget" value="auto"></label><label>Intelligence adapter (optional registered name)<input id="ctlChatAdapter" placeholder="Local converter"></label><label>Natural language or structured command<textarea id="ctlChatInput" placeholder="Give the Nanobots an objective.
+Assemble a drone, then verify all Nanobots.
+Each Nanobot calculate its ID plus 1."></textarea></label><button type="button" data-ctl="chatConvert">Convert</button><button type="button" data-ctl="chatSend">Send / execute</button><button type="button" data-ctl="autonomyStop">Stop objective</button><button type="button" data-ctl="autonomyStatus">Objective status</button><button type="button" data-ctl="chatClear">Clear console</button><pre id="ctlChatPlan" aria-label="Converted command">Ready.</pre><pre id="ctlChatLog" role="log" aria-live="polite" aria-label="Live execution console">Ready.</pre></details><details open><summary>Camera and environment</summary><div class="row"><label>Yaw (°)<input id="ctlYaw" type="number" step="5"></label><label>Pitch (°)<input id="ctlPitch" type="number" step="5"></label><label>Zoom<input id="ctlZoom" type="number" step="0.1" min="0.25" max="8"></label></div><div class="row"><label>Pan X<input id="ctlPanX" type="number" step="10"></label><label>Pan Y<input id="ctlPanY" type="number" step="10"></label></div><button data-ctl="camera">Apply camera</button><button data-ctl="cameraRead">Read camera</button><button data-ctl="reset">Reset view and accounts</button><button data-ctl="focus">Focus selected object</button><button data-ctl="clearSelection">Deselect</button><button data-ctl="render">Render</button><button data-ctl="status">Environment status</button><div class="sub">Drag to orbit; right-drag or Shift-drag to pan. Scroll or pinch to zoom. Drag account icons to move; Shift-drag an account to lift. R/Home resets, Esc deselects.</div></details>
+<details><summary>Account icons and portals</summary><label>Account<select id="ctlAccount"></select></label><button data-ctl="accountSelect">Select</button><button data-ctl="accountOpen">Open portal</button><button data-ctl="accountRead">Read account</button><label>Destination URL<input id="ctlAccountUrl" type="url"></label><label>Rules (one per line)<textarea id="ctlAccountRules"></textarea></label><div class="row"><label>X<input id="ctlAccountX" type="number" step=".05"></label><label>Y<input id="ctlAccountY" type="number" step=".05"></label><label>Z<input id="ctlAccountZ" type="number" step=".05"></label></div><button data-ctl="accountApply">Apply account settings</button><button data-ctl="accountReset">Reset position</button><div class="sub">Existing native portal controls: Back, Forward, Reload, Home, address, Go, Close portal. Ordinary browsers open real tabs.</div></details>
+<details><summary>Individual Nanobot — identity and model</summary><div class="row"><label>ID<input id="ctlBotId" type="number" min="1" max="10000" value="1"></label><button data-ctl="botSelect">Select / load</button><button data-ctl="botPrev">Previous</button><button data-ctl="botNext">Next</button></div><div class="row"><label>X<input id="ctlBotX" type="number" step=".01"></label><label>Y<input id="ctlBotY" type="number" step=".01"></label><label>Z<input id="ctlBotZ" type="number" step=".01"></label></div><button data-ctl="botMove">Move bot</button><button data-ctl="botFocus">Focus bot</button><label>Body rotation (degrees)</label><div class="row"><label>X<input id="ctlRotX" type="number" step="5"></label><label>Y<input id="ctlRotY" type="number" step="5"></label><label>Z<input id="ctlRotZ" type="number" step="5"></label></div><button data-ctl="botRotate">Rotate body</button><label>Skeleton joint<select id="ctlJoint"></select></label><div class="row"><label>X°<input id="ctlJointX" type="number" step="5"></label><label>Y°<input id="ctlJointY" type="number" step="5"></label><label>Z°<input id="ctlJointZ" type="number" step="5"></label></div><button data-ctl="jointApply">Apply joint pose</button><button data-ctl="jointReset">Reset joint</button><button data-ctl="poseReset">Reset whole pose</button><button data-ctl="botInspect">Inspect model / skeleton / state</button></details>
+<details><summary>Individual intelligence and memory</summary><label>Goal (JSON or plain text)<textarea id="ctlGoal"></textarea></label><button data-ctl="goal">Set goal</button><label>Observation / memory / state key<input id="ctlKey"></label><label>Value (JSON or plain text)<textarea id="ctlValue"></textarea></label><button data-ctl="observe">Observe</button><button data-ctl="memoryWrite">Write memory</button><button data-ctl="memoryRead">Read memory</button><button data-ctl="stateWrite">Write state</button><button data-ctl="stateRead">Read state</button><label>Reasoning rule name<input id="ctlRuleName"></label><label>Condition function (JavaScript)<textarea id="ctlCondition" placeholder="context => ..."></textarea></label><label>Action function (JavaScript)<textarea id="ctlAction" placeholder="context => ..."></textarea></label><label>Weight<input id="ctlWeight" type="number" value="1" step=".1"></label><button data-ctl="ruleAdd">Add / replace rule</button><button data-ctl="ruleRemove">Remove rule</button><label>Decision input (JSON or text)<textarea id="ctlDecisionInput"></textarea></label><button data-ctl="decide">Decide</button><button data-ctl="act">Act</button><label>Learning reward<input id="ctlReward" type="number" step=".1" value="1"></label><button data-ctl="learn">Learn</button><button data-ctl="intelligenceInspect">Inspect intelligence</button></details>
+<details><summary>Nanobot cognition, logic and tools</summary><label>Built-in or registered tool<select id="ctlCognitionTool"></select></label><label>Tool input (JSON or text)<textarea id="ctlCognitionInput"></textarea></label><button data-ctl="cognitionRun">Execute tool</button><button data-ctl="cognitionList">List tools</button><button data-ctl="cognitionInspect">Inspect cognition</button><label>Custom tool / function / class / intelligence adapter name<input id="ctlCognitionName"></label><label>Executable JavaScript definition<textarea id="ctlCognitionDefinition"></textarea></label><button data-ctl="cognitionRegisterTool">Register tool</button><button data-ctl="cognitionRegisterFunction">Register function</button><button data-ctl="cognitionRegisterClass">Register class</button><button data-ctl="cognitionRegisterAdapter">Register intelligence adapter</button><button data-ctl="cognitionInstantiate">Instantiate class</button></details><details><summary>Communication and shared knowledge</summary><label>Recipient Nanobot ID<input id="ctlRecipient" type="number" min="1" max="10000" value="2"></label><label>Message (JSON or text)<textarea id="ctlMessage"></textarea></label><button data-ctl="send">Send</button><button data-ctl="receive">Receive</button><button data-ctl="inbox">Read inbox</button><label>Shared knowledge key<input id="ctlKnowledgeKey"></label><label>Knowledge value<textarea id="ctlKnowledgeValue"></textarea></label><button data-ctl="publish">Publish</button><button data-ctl="knowledgeRead">Read as bot</button><button data-ctl="knowledgeGlobal">Read shared store</button></details>
+<details><summary>Closed-loop collective operation</summary><label>Workflow name<input id="ctlWorkflowName"></label><label>Workflow objective (natural language or structured plan)<textarea id="ctlWorkflowObjective"></textarea></label><label>Repeat interval in milliseconds<input id="ctlWorkflowInterval" type="number" min="0"></label><button data-ctl="workflowRegister">Register workflow</button><button data-ctl="workflowRun">Run workflow</button><button data-ctl="workflowRepeat">Run continuously</button><button data-ctl="workflowStop">Stop workflow</button><button data-ctl="collectiveStatus">Collective status</button><button data-ctl="collectiveHistory">Execution / repair history</button><button data-ctl="collectiveCheckpoint">Save all bot data</button></details><details><summary>Operations and collective execution</summary><label>Operation name<input id="ctlOpName"></label><label>Handler function (JavaScript)<textarea id="ctlHandler" placeholder="(bot, input) => ..."></textarea></label><button data-ctl="opRegister">Register operation</button><button data-ctl="opRemove">Unregister</button><label>Input (JSON or text)<textarea id="ctlOpInput"></textarea></label><button data-ctl="dispatch">Execute on selected bot</button><label>Bot IDs (all, or ranges / IDs such as 1-20, 42)</label><input id="ctlOpIds" value="all"><label>Input for every bot, or JSON array of per-bot inputs</label><select id="ctlInputMode"><option value="same">Same input</option><option value="array">One input per bot</option></select><label>Concurrency<input id="ctlConcurrency" type="number" min="1" placeholder="All selected bots"></label><button data-ctl="distribute">Distribute operation</button><button data-ctl="runtimeStatus">Runtime status</button></details>
+<details><summary>Collective formations</summary><label>Formation<select id="ctlForm"></select></label><label>Participating IDs (all or ranges / IDs)<input id="ctlFormIds" value="all"></label><button data-ctl="assemble">Assemble</button><label>Active formation<select id="ctlGroup"></select></label><button data-ctl="separate">Separate selected formation</button><button data-ctl="separateAll">Separate all</button><button data-ctl="groups">Inspect formations</button><label>Custom form name<input id="ctlCustomName"></label><label>Custom shape function (JavaScript)<textarea id="ctlShape" placeholder="(x, y, z) => ..."></textarea></label><button data-ctl="registerForm">Register custom form</button><label>Explicit positions [[x,y,z], ...] (JSON)<textarea id="ctlPositions"></textarea></label><button data-ctl="assemblePoints">Assemble at custom positions</button></details>
+<details><summary>Browser host and developer controls</summary><button data-ctl="hostStatus">Host status</button><button data-ctl="puppeteerSource">Puppeteer host source</button><button data-ctl="playwrightSource">Playwright host source</button><button data-ctl="nativeSource">Native host source</button><button data-ctl="puppeteerLaunch">Puppeteer launch command</button><button data-ctl="playwrightLaunch">Playwright launch command</button><button data-ctl="nativeLaunch">Native host launch command</button><button data-ctl="puppeteerSetup">Puppeteer setup + launch</button><button data-ctl="playwrightSetup">Playwright setup + launch</button><button data-ctl="nativeSetup">Native host setup + launch</button><button data-ctl="puppeteerCheck">Puppeteer preflight command</button><button data-ctl="playwrightCheck">Playwright preflight command</button><button data-ctl="nativeCheck">Native host preflight command</button><button data-ctl="runtimeAudit">Runtime audit</button><label>Local JavaScript command (async supported)<textarea id="ctlCommand" placeholder="return nanobots.status()"></textarea></label><button data-ctl="command">Execute command</button><div class="sub">JavaScript functions and commands execute only when you invoke them.</div></details>
+<details open><summary>Output</summary><pre id="ctlOutput">Ready.</pre></details></aside><script>
+'use strict';
+const scene={background:'#080b10',objects:[{"name": "OpenAI / ChatGPT", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><g fill=\"none\" stroke=\"white\" stroke-width=\"1.9\"><rect x=\"11\" y=\"3\" width=\"10\" height=\"20\" rx=\"5\" transform=\"rotate(0 16 16)\"/><rect x=\"11\" y=\"3\" width=\"10\" height=\"20\" rx=\"5\" transform=\"rotate(60 16 16)\"/><rect x=\"11\" y=\"3\" width=\"10\" height=\"20\" rx=\"5\" transform=\"rotate(120 16 16)\"/><rect x=\"11\" y=\"3\" width=\"10\" height=\"20\" rx=\"5\" transform=\"rotate(180 16 16)\"/><rect x=\"11\" y=\"3\" width=\"10\" height=\"20\" rx=\"5\" transform=\"rotate(240 16 16)\"/><rect x=\"11\" y=\"3\" width=\"10\" height=\"20\" rx=\"5\" transform=\"rotate(300 16 16)\"/></g></g></svg>", "url": "https://chatgpt.com/", "linkSource": "Platform home", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "Google Search", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><g fill=\"none\" stroke-width=\"5.5\"><path d=\"M25 7 A12 12 0 0 0 6 10\" stroke=\"#EA4335\"/><path d=\"M6 10 A12 12 0 0 0 6 22\" stroke=\"#FBBC05\"/><path d=\"M6 22 A12 12 0 0 0 24 25\" stroke=\"#34A853\"/><path d=\"M24 25 Q29 20 28 16 H16\" stroke=\"#4285F4\"/></g></g></svg>", "url": "https://www.google.com/", "linkSource": "Platform home", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "Claude", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><g stroke=\"#e7ac89\" stroke-width=\"3\" stroke-linecap=\"round\"><path d=\"M16 11 L16 1\" transform=\"rotate(0 16 16)\"/><path d=\"M16 11 L16 3\" transform=\"rotate(30 16 16)\"/><path d=\"M16 11 L16 1\" transform=\"rotate(60 16 16)\"/><path d=\"M16 11 L16 3\" transform=\"rotate(90 16 16)\"/><path d=\"M16 11 L16 1\" transform=\"rotate(120 16 16)\"/><path d=\"M16 11 L16 3\" transform=\"rotate(150 16 16)\"/><path d=\"M16 11 L16 1\" transform=\"rotate(180 16 16)\"/><path d=\"M16 11 L16 3\" transform=\"rotate(210 16 16)\"/><path d=\"M16 11 L16 1\" transform=\"rotate(240 16 16)\"/><path d=\"M16 11 L16 3\" transform=\"rotate(270 16 16)\"/><path d=\"M16 11 L16 1\" transform=\"rotate(300 16 16)\"/><path d=\"M16 11 L16 3\" transform=\"rotate(330 16 16)\"/></g><circle cx=\"16\" cy=\"16\" r=\"5\" fill=\"#e7ac89\"/></g></svg>", "url": "https://claude.ai/", "linkSource": "Platform home", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "Microsoft business", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><rect x=\"3\" y=\"3\" width=\"12\" height=\"12\" fill=\"#f35325\"/><rect x=\"17\" y=\"3\" width=\"12\" height=\"12\" fill=\"#81bc06\"/><rect x=\"3\" y=\"17\" width=\"12\" height=\"12\" fill=\"#05a6f0\"/><rect x=\"17\" y=\"17\" width=\"12\" height=\"12\" fill=\"#ffba08\"/></g><g transform=\"translate(15 15)\"><circle r=\"8\" fill=\"#3e586d\" stroke=\"#080b10\" stroke-width=\"1.2\"/><path d=\"M-5 -3 H5 V5 H-5Z M-2 -3 V-5 H2 V-3\" fill=\"white\"/></g></svg>", "url": "https://www.microsoft365.com/", "linkSource": "Business portal", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "OpenAI Business Hub", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><g fill=\"none\" stroke=\"white\" stroke-width=\"1.9\"><rect x=\"11\" y=\"3\" width=\"10\" height=\"20\" rx=\"5\" transform=\"rotate(0 16 16)\"/><rect x=\"11\" y=\"3\" width=\"10\" height=\"20\" rx=\"5\" transform=\"rotate(60 16 16)\"/><rect x=\"11\" y=\"3\" width=\"10\" height=\"20\" rx=\"5\" transform=\"rotate(120 16 16)\"/><rect x=\"11\" y=\"3\" width=\"10\" height=\"20\" rx=\"5\" transform=\"rotate(180 16 16)\"/><rect x=\"11\" y=\"3\" width=\"10\" height=\"20\" rx=\"5\" transform=\"rotate(240 16 16)\"/><rect x=\"11\" y=\"3\" width=\"10\" height=\"20\" rx=\"5\" transform=\"rotate(300 16 16)\"/></g></g><g transform=\"translate(15 15)\"><circle r=\"8\" fill=\"#3e586d\" stroke=\"#080b10\" stroke-width=\"1.2\"/><path d=\"M-5 -3 H5 V5 H-5Z M-2 -3 V-5 H2 V-3\" fill=\"white\"/></g></svg>", "url": "https://openai.com/business/", "linkSource": "Public business entry; specific hub URL unavailable", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "Business Agent", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><g fill=\"none\" stroke=\"white\" stroke-width=\"1.9\"><rect x=\"11\" y=\"3\" width=\"10\" height=\"20\" rx=\"5\" transform=\"rotate(0 16 16)\"/><rect x=\"11\" y=\"3\" width=\"10\" height=\"20\" rx=\"5\" transform=\"rotate(60 16 16)\"/><rect x=\"11\" y=\"3\" width=\"10\" height=\"20\" rx=\"5\" transform=\"rotate(120 16 16)\"/><rect x=\"11\" y=\"3\" width=\"10\" height=\"20\" rx=\"5\" transform=\"rotate(180 16 16)\"/><rect x=\"11\" y=\"3\" width=\"10\" height=\"20\" rx=\"5\" transform=\"rotate(240 16 16)\"/><rect x=\"11\" y=\"3\" width=\"10\" height=\"20\" rx=\"5\" transform=\"rotate(300 16 16)\"/></g></g><g transform=\"translate(15 15)\"><circle r=\"8\" fill=\"#3e586d\" stroke=\"#080b10\" stroke-width=\"1.2\"/><rect x=\"-5\" y=\"-4\" width=\"10\" height=\"8\" rx=\"2\" fill=\"white\"/><circle cx=\"-2\" r=\"1\" fill=\"#172230\"/><circle cx=\"2\" r=\"1\" fill=\"#172230\"/></g></svg>", "url": "https://chatgpt.com/gpts", "linkSource": "GPT directory; specific agent URL unavailable", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "Dots", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><circle cx=\"8\" cy=\"16\" r=\"3.4\" fill=\"white\"/><circle cx=\"16\" cy=\"8\" r=\"3.4\" fill=\"white\"/><circle cx=\"24\" cy=\"16\" r=\"3.4\" fill=\"white\"/><circle cx=\"16\" cy=\"24\" r=\"3.4\" fill=\"white\"/></g></svg>", "url": "https://chatgpt.com/", "linkSource": "ChatGPT entry; specific Dot URL unavailable", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "Codex", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><rect x=\"1\" y=\"3\" width=\"30\" height=\"26\" rx=\"6\" fill=\"#30343d\"/><path d=\"M8 10 L15 16 L8 22 M17 22 H25\" fill=\"none\" stroke=\"white\" stroke-width=\"2.7\" stroke-linecap=\"round\"/></g></svg>", "url": "https://chatgpt.com/codex", "linkSource": "Platform entry", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "ChatGPT Work and Library", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><g fill=\"none\" stroke=\"white\" stroke-width=\"1.9\"><rect x=\"11\" y=\"3\" width=\"10\" height=\"20\" rx=\"5\" transform=\"rotate(0 16 16)\"/><rect x=\"11\" y=\"3\" width=\"10\" height=\"20\" rx=\"5\" transform=\"rotate(60 16 16)\"/><rect x=\"11\" y=\"3\" width=\"10\" height=\"20\" rx=\"5\" transform=\"rotate(120 16 16)\"/><rect x=\"11\" y=\"3\" width=\"10\" height=\"20\" rx=\"5\" transform=\"rotate(180 16 16)\"/><rect x=\"11\" y=\"3\" width=\"10\" height=\"20\" rx=\"5\" transform=\"rotate(240 16 16)\"/><rect x=\"11\" y=\"3\" width=\"10\" height=\"20\" rx=\"5\" transform=\"rotate(300 16 16)\"/></g></g><g transform=\"translate(15 15)\"><circle r=\"8\" fill=\"#3e586d\" stroke=\"#080b10\" stroke-width=\"1.2\"/><rect x=\"-5\" y=\"-3\" width=\"10\" height=\"8\" rx=\"1\" fill=\"white\"/></g></svg>", "url": "https://chatgpt.com/library?file_id=libfile_0bed78f042108191be81eaf42dbfb871", "linkSource": "Workbook link", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "Google Maps", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><path d=\"M16 30 C13 25 5 17 5 11 A11 11 0 0 1 27 11 C27 17 19 25 16 30\" fill=\"#4285f4\"/><path d=\"M6 6 Q15 -3 24 4 L10 19 Q4 13 6 6\" fill=\"#34a853\"/><path d=\"M24 4 Q30 11 25 18 L16 30 L10 20Z\" fill=\"#fbbc05\"/><circle cx=\"16\" cy=\"11\" r=\"4.7\" fill=\"#080b10\"/></g></svg>", "url": "https://maps.google.com/", "linkSource": "Platform entry", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "Google Business Profile", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><rect x=\"5\" y=\"14\" width=\"22\" height=\"15\" rx=\"2\" fill=\"#4285f4\"/><path d=\"M3 13 L6 4 H26 L29 13Z\" fill=\"#34a853\"/><path d=\"M10 4 L8 13 M17 4 V13 M23 4 L25 13\" stroke=\"#fff\" stroke-width=\"3\"/><rect x=\"10\" y=\"19\" width=\"7\" height=\"10\" fill=\"#c2e7ff\"/></g></svg>", "url": "https://business.google.com/", "linkSource": "Workbook link", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "Google Trends", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><path d=\"M3 24 L10 14 L17 19 L28 5 M19 5 H28 V14\" fill=\"none\" stroke=\"#4285f4\" stroke-width=\"3.5\" stroke-linecap=\"round\"/></g></svg>", "url": "https://trends.google.com/trends/", "linkSource": "Workbook link", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "Google Cloud", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><path d=\"M8 23 H24 A7 7 0 0 0 26 10 A10 10 0 0 0 8 12 A6 6 0 0 0 8 23Z\" fill=\"none\" stroke=\"#4285f4\" stroke-width=\"5\"/><path d=\"M5 13 L11 18\" stroke=\"#fbbc05\" stroke-width=\"5\"/><path d=\"M10 9 Q18 1 25 10\" fill=\"none\" stroke=\"#ea4335\" stroke-width=\"5\"/><path d=\"M8 23 H24\" stroke=\"#34a853\" stroke-width=\"5\"/></g></svg>", "url": "https://console.cloud.google.com/", "linkSource": "Console entry", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "BigQuery", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><path d=\"M16 1 L29 8 V24 L16 31 L3 24 V8Z\" fill=\"#4285f4\"/><circle cx=\"14\" cy=\"14\" r=\"7\" stroke=\"white\" stroke-width=\"2\" fill=\"none\"/><path d=\"M19 19 L25 25 M10 17 V13 M14 17 V9 M18 17 V12\" stroke=\"white\" stroke-width=\"2\"/></g></svg>", "url": "https://console.cloud.google.com/bigquery?project=stormtwin", "linkSource": "Workbook project link", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "Gemini (potential collaborator)", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><path d=\"M16 0 Q18 13 32 16 Q18 18 16 32 Q13 19 0 16 Q13 13 16 0\" fill=\"#89aaff\"/></g></svg>", "url": "https://gemini.google.com/", "linkSource": "Platform entry; prospective account", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "Microsoft productivity", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><rect x=\"3\" y=\"3\" width=\"12\" height=\"12\" fill=\"#f35325\"/><rect x=\"17\" y=\"3\" width=\"12\" height=\"12\" fill=\"#81bc06\"/><rect x=\"3\" y=\"17\" width=\"12\" height=\"12\" fill=\"#05a6f0\"/><rect x=\"17\" y=\"17\" width=\"12\" height=\"12\" fill=\"#ffba08\"/></g></svg>", "url": "https://www.microsoft365.com/", "linkSource": "Platform entry", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "Outlook Work", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><rect x=\"10\" y=\"4\" width=\"20\" height=\"24\" rx=\"3\" fill=\"#0078d4\"/><path d=\"M10 12 L20 20 L30 12 V27 H10Z\" fill=\"#50b9ec\"/><rect x=\"1\" y=\"7\" width=\"17\" height=\"19\" rx=\"2\" fill=\"#005a9e\"/><text x=\"9.5\" y=\"21\" font-family=\"Arial\" font-size=\"14\" font-weight=\"bold\" text-anchor=\"middle\" fill=\"white\">O</text></g></svg>", "url": "https://outlook.office.com/mail/", "linkSource": "Workbook link", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "OneDrive Work", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><path d=\"M3 20 Q0 13 8 11 Q11 2 21 8 Q30 8 31 19 Q31 25 24 25 H8 Q3 25 3 20\" fill=\"#2491eb\"/><path d=\"M3 20 Q8 13 15 17 L24 25 H8 Q3 25 3 20\" fill=\"#0066bc\"/><path d=\"M15 17 Q24 9 29 15 Q35 25 24 25Z\" fill=\"#54c5ff\"/></g></svg>", "url": "https://stormwaterintelligence-my.sharepoint.com/my", "linkSource": "Documented work OneDrive host", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "Cesium", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><circle cx=\"16\" cy=\"16\" r=\"14\" fill=\"#6fba44\"/><path d=\"M5 7 L26 5 L24 17 L7 27 M4 20 L27 12 M14 2 L9 30\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\"/></g></svg>", "url": "https://ion.cesium.com/", "linkSource": "Platform entry", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "GitHub personal", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><path d=\"M16 2 A14 14 0 0 0 11 29 V24 Q7 24 6 21 L4 18 Q8 17 10 20 Q11 21 12 20 V17 Q5 16 5 11 Q5 7 8 6 L7 2 L13 5 H19 L25 2 L24 7 Q27 9 27 12 Q26 17 20 18 V29 A14 14 0 0 0 16 2\" fill=\"white\"/></g><g transform=\"translate(15 15)\"><circle r=\"8\" fill=\"#3e586d\" stroke=\"#080b10\" stroke-width=\"1.2\"/><circle cy=\"-3\" r=\"2.4\" fill=\"white\"/><path d=\"M-5 5 Q-5 -1 0 -1 Q5 -1 5 5Z\" fill=\"white\"/></g></svg>", "url": "https://github.com/", "linkSource": "Platform entry; personal profile URL unavailable", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "GitHub Stormwater Intelligence", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><path d=\"M16 2 A14 14 0 0 0 11 29 V24 Q7 24 6 21 L4 18 Q8 17 10 20 Q11 21 12 20 V17 Q5 16 5 11 Q5 7 8 6 L7 2 L13 5 H19 L25 2 L24 7 Q27 9 27 12 Q26 17 20 18 V29 A14 14 0 0 0 16 2\" fill=\"white\"/></g><g transform=\"translate(15 15)\"><circle r=\"8\" fill=\"#3e586d\" stroke=\"#080b10\" stroke-width=\"1.2\"/><path d=\"M-5 5 V-4 H0 V5 M1 5 V-1 H5 V5\" fill=\"white\"/></g></svg>", "url": "https://github.com/stormwater-intelligence-LLC", "linkSource": "Workbook organization link", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "GitHub dguzman-stormintel", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><path d=\"M16 2 A14 14 0 0 0 11 29 V24 Q7 24 6 21 L4 18 Q8 17 10 20 Q11 21 12 20 V17 Q5 16 5 11 Q5 7 8 6 L7 2 L13 5 H19 L25 2 L24 7 Q27 9 27 12 Q26 17 20 18 V29 A14 14 0 0 0 16 2\" fill=\"white\"/></g><g transform=\"translate(15 15)\"><circle r=\"8\" fill=\"#3e586d\" stroke=\"#080b10\" stroke-width=\"1.2\"/><rect x=\"-5\" y=\"-4\" width=\"10\" height=\"8\" fill=\"none\" stroke=\"white\"/></g></svg>", "url": "https://github.com/dguzman-stormintel", "linkSource": "Documented organization name; access unverified", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "Replit", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><g fill=\"#f26207\"><rect x=\"6\" y=\"3\" width=\"14\" height=\"8\" rx=\"2\"/><rect x=\"13\" y=\"12\" width=\"14\" height=\"8\" rx=\"2\"/><rect x=\"6\" y=\"21\" width=\"14\" height=\"8\" rx=\"2\"/></g></g></svg>", "url": "https://replit.com/", "linkSource": "Platform entry; project URL unavailable", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "Vercel", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><path d=\"M16 3 L31 28 H1Z\" fill=\"white\"/></g></svg>", "url": "https://vercel.com/dashboard", "linkSource": "Platform entry", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "Supabase", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><path d=\"M17 1 L3 19 H16 L15 31 L29 13 H17Z\" fill=\"#3ecf8e\"/></g></svg>", "url": "https://supabase.com/dashboard", "linkSource": "Platform entry", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "Figma", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><path d=\"M16 2 H9 A7 7 0 0 0 9 16 H16Z\" fill=\"#f24e1e\"/><path d=\"M16 2 H23 A7 7 0 0 1 23 16 H16Z\" fill=\"#ff7262\"/><path d=\"M16 16 H9 A7 7 0 0 0 9 30 Q16 30 16 23Z\" fill=\"#0acf83\"/><path d=\"M16 9 H9 A7 7 0 0 0 9 23 H16Z\" fill=\"#a259ff\"/><circle cx=\"23\" cy=\"19\" r=\"7\" fill=\"#1abcfe\"/></g></svg>", "url": "https://www.figma.com/files", "linkSource": "Platform entry", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "Canva", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><circle cx=\"16\" cy=\"16\" r=\"15\" fill=\"#00c4cc\"/><path d=\"M25 7 Q16 0 8 13 Q3 25 14 27 Q21 28 26 19\" fill=\"none\" stroke=\"white\" stroke-width=\"3.7\" stroke-linecap=\"round\"/></g></svg>", "url": "https://www.canva.com/", "linkSource": "Platform entry", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "Kaggle", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><path d=\"M7 2 H12 V15 L23 5 H30 L17 17 L30 30 H23 L12 19 V30 H7Z\" fill=\"#20beff\"/></g></svg>", "url": "https://www.kaggle.com/datasets/guzmand/nyc-consumer-complaint-records-and-insights", "linkSource": "Workbook dataset link", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "OpenData / OpenDataBay", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><g fill=\"none\" stroke=\"#79c9f0\" stroke-width=\"2.5\"><ellipse cx=\"16\" cy=\"6\" rx=\"12\" ry=\"4\"/><path d=\"M4 6 V26 Q16 33 28 26 V6 M4 15 Q16 22 28 15 M4 22 Q16 29 28 22\"/></g></g></svg>", "url": "https://www.opendatabay.com/", "linkSource": "Public marketplace; personal profile unverified", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "The Trail Never Ends", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><rect x=\"1\" y=\"5\" width=\"30\" height=\"22\" rx=\"6\" fill=\"#ff0033\"/><path d=\"M12 10 L23 16 L12 22Z\" fill=\"white\"/></g><g transform=\"translate(15 15)\"><circle r=\"8\" fill=\"#3e586d\" stroke=\"#080b10\" stroke-width=\"1.2\"/><path d=\"M-6 4 L-1 -5 L3 0 L5 -3 L7 4Z\" fill=\"white\"/></g></svg>", "url": "https://studio.youtube.com/channel/UCPZLlS06YzREbUhG97ny4bA", "linkSource": "Workbook exact channel Studio link", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "Relentless Automation", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><rect x=\"1\" y=\"5\" width=\"30\" height=\"22\" rx=\"6\" fill=\"#ff0033\"/><path d=\"M12 10 L23 16 L12 22Z\" fill=\"white\"/></g><g transform=\"translate(15 15)\"><circle r=\"8\" fill=\"#3e586d\" stroke=\"#080b10\" stroke-width=\"1.2\"/><path d=\"M1 -6 L-5 1 H0 L-1 6 L6 -1 H1Z\" fill=\"white\"/></g></svg>", "url": "https://studio.youtube.com/channel/UCOr2jrVYLatpq9F3RfR89Mg", "linkSource": "Workbook exact channel Studio link", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "Degenerates Labs", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><rect x=\"1\" y=\"5\" width=\"30\" height=\"22\" rx=\"6\" fill=\"#ff0033\"/><path d=\"M12 10 L23 16 L12 22Z\" fill=\"white\"/></g><g transform=\"translate(15 15)\"><circle r=\"8\" fill=\"#3e586d\" stroke=\"#080b10\" stroke-width=\"1.2\"/><path d=\"M-2 -5 H2 M-1 -5 V-1 L-5 5 H5 L1 -1 V-5\" fill=\"none\" stroke=\"white\" stroke-width=\"1.6\"/></g></svg>", "url": "https://studio.youtube.com/channel/UCuG4cLHcTi8nqxR9-LJV2jw", "linkSource": "Workbook exact channel Studio link", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "Stormwater Intelligence YouTube", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><rect x=\"1\" y=\"5\" width=\"30\" height=\"22\" rx=\"6\" fill=\"#ff0033\"/><path d=\"M12 10 L23 16 L12 22Z\" fill=\"white\"/></g><g transform=\"translate(15 15)\"><circle r=\"8\" fill=\"#3e586d\" stroke=\"#080b10\" stroke-width=\"1.2\"/><path d=\"M0 -6 Q-6 2 0 6 Q6 2 0 -6\" fill=\"white\"/></g></svg>", "url": "https://studio.youtube.com/channel/UCwbJwwYQn_UroTVuNHFFrzg", "linkSource": "Workbook exact channel Studio link", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "Personal LinkedIn", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><rect x=\"1\" y=\"1\" width=\"30\" height=\"30\" rx=\"4\" fill=\"#0a66c2\"/><text x=\"16\" y=\"25\" font-family=\"Arial\" font-size=\"24\" font-weight=\"bold\" text-anchor=\"middle\" fill=\"white\">in</text></g><g transform=\"translate(15 15)\"><circle r=\"8\" fill=\"#3e586d\" stroke=\"#080b10\" stroke-width=\"1.2\"/><circle cy=\"-3\" r=\"2.4\" fill=\"white\"/><path d=\"M-5 5 Q-5 -1 0 -1 Q5 -1 5 5Z\" fill=\"white\"/></g></svg>", "url": "https://www.linkedin.com/in/guzmandanield/", "linkSource": "Workbook profile link", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "Company LinkedIn", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><rect x=\"1\" y=\"1\" width=\"30\" height=\"30\" rx=\"4\" fill=\"#0a66c2\"/><text x=\"16\" y=\"25\" font-family=\"Arial\" font-size=\"24\" font-weight=\"bold\" text-anchor=\"middle\" fill=\"white\">in</text></g><g transform=\"translate(15 15)\"><circle r=\"8\" fill=\"#3e586d\" stroke=\"#080b10\" stroke-width=\"1.2\"/><path d=\"M-5 -3 H5 V5 H-5Z M-2 -3 V-5 H2 V-3\" fill=\"white\"/></g></svg>", "url": "https://www.linkedin.com/company/stormwater-intelligence-llc/", "linkSource": "Workbook company link", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "Reddit", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><circle cx=\"16\" cy=\"16\" r=\"15\" fill=\"#ff4500\"/><ellipse cx=\"16\" cy=\"19\" rx=\"11\" ry=\"7\" fill=\"white\"/><circle cx=\"5\" cy=\"15\" r=\"3\" fill=\"white\"/><circle cx=\"27\" cy=\"15\" r=\"3\" fill=\"white\"/><circle cx=\"12\" cy=\"18\" r=\"1.8\" fill=\"#ff4500\"/><circle cx=\"20\" cy=\"18\" r=\"1.8\" fill=\"#ff4500\"/><path d=\"M11 22 Q16 26 21 22 M16 13 L18 5 L25 7\" fill=\"none\" stroke=\"#ff4500\" stroke-width=\"1.6\"/><circle cx=\"26\" cy=\"7\" r=\"3\" fill=\"white\"/></g></svg>", "url": "https://www.reddit.com/user/storm-intel/", "linkSource": "Workbook profile link", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "Facebook", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><circle cx=\"16\" cy=\"16\" r=\"15\" fill=\"#1877f2\"/><path d=\"M19 31 V18 H24 L25 13 H19 V9 Q19 6 25 7 V2 Q12 0 12 10 V13 H7 V18 H12 V31Z\" fill=\"white\"/></g></svg>", "url": "https://www.facebook.com/", "linkSource": "Platform entry; profile URL unavailable", "rules": ["Once I sign in to this account, stay signed in."]}, {"name": "Instagram", "type": "account-icon", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"-24 -24 48 48\"><circle r=\"23\" fill=\"#141a22\" stroke=\"#303a46\" stroke-width=\".8\"/><g transform=\"translate(-16 -16)\"><rect x=\"1\" y=\"1\" width=\"30\" height=\"30\" rx=\"8\" fill=\"#b73585\"/><path d=\"M1 22 Q9 30 22 31 L8 31 Q1 31 1 23\" fill=\"#f9a13c\"/><rect x=\"6\" y=\"6\" width=\"20\" height=\"20\" rx=\"6\" fill=\"none\" stroke=\"white\" stroke-width=\"2.6\"/><circle cx=\"16\" cy=\"16\" r=\"5.4\" fill=\"none\" stroke=\"white\" stroke-width=\"2.6\"/><circle cx=\"23\" cy=\"9\" r=\"1.7\" fill=\"white\"/></g></svg>", "url": "https://www.instagram.com/", "linkSource": "Platform entry; profile URL unavailable", "rules": ["Once I sign in to this account, stay signed in."]}]};
+// Nanobots: independent programmable execution entities. No preset missions or roles.
+const nanobotRuntime=(()=>{
+  const knowledge=new Map(),handlers=new Map(),bots=new Map(),customOperations=new Set();
+  let sequence=0,active=0,completed=0,failed=0;
+  const copy=value=>structuredClone(value);
+  function get(id){const bot=bots.get(String(id).padStart(2,'0'));if(!bot)throw new RangeError('Unknown Nanobot '+id);return bot;}
+  const rigDefinition=Object.freeze([
+    ['pelvis',-1,[0,0,0],[0,.0024,0],.0048],
+    ['spine',0,[0,0,0],[0,.006,0],.0046],
+    ['neck',1,[0,0,0],[0,.0015,0],.002],
+    ['head',2,[0,0,0],[0,.0038,0],.0042],
+    ['leftUpperArm',1,[-.0026,0,0],[-.002,-.0035,0],.0021],
+    ['leftForearm',4,[0,0,0],[0,-.0034,0],.0017],
+    ['leftHand',5,[0,0,0],[0,-.0017,0],.0019],
+    ['rightUpperArm',1,[.0026,0,0],[.002,-.0035,0],.0021],
+    ['rightForearm',7,[0,0,0],[0,-.0034,0],.0017],
+    ['rightHand',8,[0,0,0],[0,-.0017,0],.0019],
+    ['leftThigh',0,[-.0018,-.0024,0],[-.0008,-.0043,0],.0025],
+    ['leftShin',10,[0,0,0],[0,-.0041,0],.002],
+    ['leftFoot',11,[0,0,0],[0,-.0009,.0021],.0022],
+    ['rightThigh',0,[.0018,-.0024,0],[.0008,-.0043,0],.0025],
+    ['rightShin',13,[0,0,0],[0,-.0041,0],.002],
+    ['rightFoot',14,[0,0,0],[0,-.0009,.0021],.0022]
+  ].map(x=>Object.freeze([x[0],x[1],Object.freeze(x[2]),Object.freeze(x[3]),x[4]])));
+  const identity=[1,0,0,0,1,0,0,0,1];
+  function mul(a,b){const c=new Float32Array(9);for(let i=0;i<3;i++)for(let j=0;j<3;j++)c[i*3+j]=a[i*3]*b[j]+a[i*3+1]*b[j+3]+a[i*3+2]*b[j+6];return c;}
+  function rotate(m,v){return [m[0]*v[0]+m[1]*v[1]+m[2]*v[2],m[3]*v[0]+m[4]*v[1]+m[5]*v[2],m[6]*v[0]+m[7]*v[1]+m[8]*v[2]];}
+  function euler(a){const [x,y,z]=a,c=Math.cos(x),d=Math.sin(x),e=Math.cos(y),f=Math.sin(y),g=Math.cos(z),h=Math.sin(z);return [e*g,d*f*g-c*h,c*f*g+d*h,e*h,d*f*h+c*g,c*f*h-d*g,-f,d*e,c*e];}
+  class NanobotModel {
+    constructor(id){this.id=id;this.geometry='articulated-cuboid-mesh';this.skeleton=rigDefinition.map(([name,parent,offset,vector,width])=>({name,parent,offset:[...offset],vector:[...vector],width,rotation:new Float32Array(3),start:new Float32Array(3),end:new Float32Array(3),matrix:new Float32Array(9)}));this.meshes=this.skeleton.map((bone,index)=>({id:`${id}:${bone.name}`,bone:index,geometry:'cuboid',width:bone.width}));this.rotation=new Float32Array(3);this.update();}
+    update(){const root=euler(this.rotation);for(const bone of this.skeleton){const parent=this.skeleton[bone.parent],base=parent?parent.matrix:root,origin=parent?parent.end:[0,0,0],offset=rotate(base,bone.offset);bone.matrix.set(mul(base,euler(bone.rotation)));const delta=rotate(bone.matrix,bone.vector);for(let k=0;k<3;k++){bone.start[k]=origin[k]+offset[k];bone.end[k]=bone.start[k]+delta[k];}}return this;}
+    setPose(name,angles){const bone=this.skeleton.find(b=>b.name===name);if(!bone||!angles||angles.length!==3||!Array.from(angles).every(Number.isFinite))throw new TypeError('A valid joint and three finite angles are required');bone.rotation.set(angles);return this.update();}
+    setRotation(angles){if(!angles||angles.length!==3||!Array.from(angles).every(Number.isFinite))throw new TypeError('Three finite angles are required');this.rotation.set(angles);return this.update();}
+  }
+  class NanobotIntelligence {
+    constructor(bot){this.bot=bot;this.observations=new Map();this.rules=new Map();this.experience=[];this.goal=null;this.lastDecision=null;}
+    observe(key,value){this.observations.set(key,copy(value));return this;}
+    setGoal(goal){this.goal=copy(goal);return this;}
+    addRule(name,condition,action,weight=1){if(typeof condition!=='function'||typeof action!=='function'||!Number.isFinite(weight))throw new TypeError('Rule requires condition, action and finite weight');this.rules.set(name,{condition,action,weight,uses:0,reward:0});return this;}
+    removeRule(name){return this.rules.delete(name);}
+    decide(input){const context={bot:this.bot,goal:this.goal,observations:this.observations,memory:this.bot.memory,input};let best=null;for(const [name,rule] of this.rules){const match=rule.condition(context);if(match===false||match==null)continue;const strength=typeof match==='number'?match:1;if(!Number.isFinite(strength)||strength<=0)continue;const score=rule.weight*strength;if(!best||score>best.score)best={name,score};}this.lastDecision=best;return best;}
+    async act(input){const choice=this.decide(input);if(!choice)return null;const rule=this.rules.get(choice.name);rule.uses++;const result=await rule.action({bot:this.bot,goal:this.goal,observations:this.observations,memory:this.bot.memory,input});this.experience.push({rule:choice.name,result:copy(result),time:Date.now()});return result;}
+    learn(name,reward){const rule=this.rules.get(name);if(!rule||!Number.isFinite(reward))throw new TypeError('A valid rule and finite reward are required');rule.reward+=reward;rule.weight+=reward/(rule.uses+1);return rule.weight;}
+  }
+  class NanobotLogic {
+    static equal(a,b){if(Object.is(a,b))return true;if(!a||!b||typeof a!=='object'||typeof b!=='object')return false;const ak=Object.keys(a),bk=Object.keys(b);return Array.isArray(a)===Array.isArray(b)&&ak.length===bk.length&&ak.every(k=>Object.hasOwn(b,k)&&this.equal(a[k],b[k]));}
+    static evaluate(expr,scope={}){
+      if(Array.isArray(expr))return expr.map(x=>this.evaluate(x,scope));
+      if(!expr||typeof expr!=='object')return expr;
+      if(Object.hasOwn(expr,'literal'))return expr.literal;
+      if(Object.hasOwn(expr,'var'))return String(expr.var).split('.').reduce((v,k)=>v!=null&&Object.hasOwn(Object(v),k)?v[k]:undefined,scope);
+      if(!Object.hasOwn(expr,'op'))return Object.fromEntries(Object.entries(expr).map(([k,v])=>[k,this.evaluate(v,scope)]));
+      const args=expr.args??[];
+      if(!Array.isArray(args))throw TypeError('Expression args must be an array');
+      const e=x=>this.evaluate(x,scope);
+      if(expr.op==='and')return args.every(x=>Boolean(e(x)));
+      if(expr.op==='or')return args.some(x=>Boolean(e(x)));
+      if(expr.op==='if')return e(args[0])?e(args[1]):e(args[2]);
+      const a=args.map(e),n=x=>{if(typeof x!=='number'||!Number.isFinite(x))throw TypeError('Expected finite number');return x;};
+      switch(expr.op){
+        case 'not':return !a[0];case 'eq':return this.equal(a[0],a[1]);case 'ne':return !this.equal(a[0],a[1]);
+        case 'gt':return n(a[0])>n(a[1]);case 'gte':return n(a[0])>=n(a[1]);case 'lt':return n(a[0])<n(a[1]);case 'lte':return n(a[0])<=n(a[1]);
+        case 'add':return a.reduce((v,x)=>v+n(x),0);case 'sub':return n(a[0])-n(a[1]);case 'mul':return a.reduce((v,x)=>v*n(x),1);
+        case 'div':if(n(a[1])===0)throw RangeError('Division by zero');return n(a[0])/a[1];case 'mod':if(n(a[1])===0)throw RangeError('Division by zero');return n(a[0])%a[1];
+        case 'pow':{const x=n(a[0])**n(a[1]);if(!Number.isFinite(x))throw RangeError('Non-finite result');return x;}
+        case 'min':return Math.min(...a.map(n));case 'max':return Math.max(...a.map(n));case 'abs':return Math.abs(n(a[0]));
+        case 'len':return a[0]?.length??Object.keys(a[0]??{}).length;case 'contains':return typeof a[0]==='string'?a[0].includes(String(a[1])):Array.isArray(a[0])&&a[0].some(x=>this.equal(x,a[1]));
+        case 'exists':return a[0]!==undefined&&a[0]!==null;case 'concat':return a.map(String).join('');default:throw Error('Unknown logical operator '+expr.op);
+      }
+    }
+  }
+  class NanobotKnowledge {
+    constructor(){this.facts=new Map();this.rules=new Map();this.revision=0;}
+    assert(key,value,source='owner'){const record={value:copy(value),source:String(source),revision:++this.revision};this.facts.set(String(key),record);return copy(record);}
+    define(name,when,then){if(!then||typeof then!=='object'||!Object.hasOwn(then,'key'))throw TypeError('Rule requires a conclusion key');this.rules.set(String(name),{when:copy(when),then:copy(then)});return String(name);}
+    values(){return Object.fromEntries([...this.facts].map(([k,v])=>[k,copy(v.value)]));}
+    infer(input={}){const conclusions=[],conflicts=[],conflictKeys=new Set();let changed=true,round=0;const limit=input.maxRounds??Infinity;if(limit!==Infinity&&(!Number.isSafeInteger(limit)||limit<1))throw TypeError('maxRounds must be a positive integer');while(changed&&round<limit){changed=false;round++;for(const [name,r] of this.rules){const scope={facts:this.values(),input:input.context??{}};if(!NanobotLogic.evaluate(r.when,scope))continue;const value=NanobotLogic.evaluate(r.then.value,scope),key=String(r.then.key),existing=this.facts.get(key);if(existing){if(!NanobotLogic.equal(existing.value,value)){const id=key+'\u0000'+name;if(!conflictKeys.has(id)){conflictKeys.add(id);conflicts.push({key,rule:name,existing:copy(existing.value),proposed:copy(value)});}}continue;}this.assert(key,value,'rule:'+name);conclusions.push({key,value:copy(value),rule:name});changed=true;}}return {rounds:round,conclusions,conflicts,converged:!changed,facts:this.values()};}
+  }
+  class NanobotPlanner {
+    static plan({initial={},goal,actions=[],maxStates=Infinity}={}){
+      if(goal===undefined||!Array.isArray(actions)||(maxStates!==Infinity&&(!Number.isSafeInteger(maxStates)||maxStates<1)))throw TypeError('Supply goal, actions and positive maxStates');
+      const encode=s=>JSON.stringify(Object.keys(s).sort().map(k=>[k,s[k]]));const queue=[{state:copy(initial),steps:[],cost:0}],seen=new Map();let checked=0;
+      while(queue.length&&checked<maxStates){queue.sort((a,b)=>b.cost-a.cost);const next=queue.pop(),id=encode(next.state);if(seen.has(id)&&seen.get(id)<=next.cost)continue;seen.set(id,next.cost);checked++;if(NanobotLogic.evaluate(goal,{state:next.state}))return {found:true,steps:next.steps,cost:next.cost,state:next.state,checked};
+        for(const a of actions){if(!a||typeof a.name!=='string'||!a.effects||typeof a.effects!=='object')throw TypeError('Each action requires name and effects');const cost=a.cost??1;if(!Number.isFinite(cost)||cost<0)throw TypeError('Action cost must be nonnegative');if(a.when!==undefined&&!NanobotLogic.evaluate(a.when,{state:next.state}))continue;const state={...next.state,...NanobotLogic.evaluate(a.effects,{state:next.state})};const k=encode(state),total=next.cost+cost;if(!seen.has(k)||seen.get(k)>total)queue.push({state,steps:[...next.steps,{name:a.name,tool:a.tool??null,input:a.input??null}],cost:total});}}
+      return {found:false,checked,reason:queue.length?'search budget exhausted':'no reachable goal'};
+    }
+  }
+  class NanobotData {
+    static statistics(values){if(!Array.isArray(values)||!values.length||!values.every(v=>typeof v==='number'&&Number.isFinite(v)))throw TypeError('Supply a nonempty numeric array');const sorted=[...values].sort((a,b)=>a-b),sum=values.reduce((a,b)=>a+b,0),mean=sum/values.length,m=Math.floor(sorted.length/2);return {count:values.length,sum,mean,median:sorted.length%2?sorted[m]:(sorted[m-1]+sorted[m])/2,min:sorted[0],max:sorted.at(-1),variance:values.reduce((a,b)=>a+(b-mean)**2,0)/values.length};}
+    static search({items,query}={}){if(!Array.isArray(items)||typeof query!=='string')throw TypeError('Supply items and query');const tokens=query.toLowerCase().match(/[\p{L}\p{N}]+/gu)??[];return items.map((value,index)=>{const text=(typeof value==='string'?value:JSON.stringify(value)).toLowerCase();return {index,value,score:tokens.filter(t=>text.includes(t)).length};}).filter(x=>x.score>0).sort((a,b)=>b.score-a.score);}
+    static path({edges,start,end}={}){if(!Array.isArray(edges))throw TypeError('Supply directed edges as [from,to,cost]');const graph=new Map();for(const [a,b,c=1] of edges){if(!Number.isFinite(c)||c<0)throw TypeError('Edge costs must be nonnegative');if(!graph.has(a))graph.set(a,[]);graph.get(a).push([b,c]);}const queue=[{node:start,cost:0,path:[start]}],seen=new Map();while(queue.length){queue.sort((a,b)=>b.cost-a.cost);const cur=queue.pop();if(seen.has(cur.node))continue;seen.set(cur.node,cur.cost);if(cur.node===end)return {found:true,cost:cur.cost,path:cur.path};for(const [to,cost] of graph.get(cur.node)??[])if(!seen.has(to))queue.push({node:to,cost:cur.cost+cost,path:[...cur.path,to]});}return {found:false,path:[]};}
+  }
+  class NanobotCognition {
+    constructor(bot){this.bot=bot;this.knowledge=new NanobotKnowledge();this.tools=new Map();this.functions=new Map();this.classes=new Map();this.concepts=new Map();this.adapters=new Map();this.trace=[];this.lastUnderstanding=null;}
+    registerTool(name,fn,description=''){if(typeof fn!=='function'||!String(name).trim())throw TypeError('Tool requires name and function');this.tools.set(String(name),{fn,description:String(description)});return name;}
+    registerFunction(name,fn){if(typeof fn!=='function')throw TypeError('Expected function');this.functions.set(String(name),fn);return name;}
+    registerClass(name,cls){if(typeof cls!=='function')throw TypeError('Expected class');this.classes.set(String(name),cls);return name;}
+    call(name,...args){const fn=this.functions.get(name);if(!fn)throw Error('Unknown function '+name);return fn(...args);}
+    instantiate(name,...args){const cls=this.classes.get(name)??cognitionClasses[name];if(!cls)throw Error('Unknown class '+name);return new cls(...args);}
+    teach(term,definition){if(!String(term).trim())throw TypeError('Concept requires a term');this.concepts.set(String(term).toLowerCase(),copy(definition));return copy(definition);}
+    understand(input){let parsed=input,format=typeof input;if(typeof input==='string'){try{parsed=JSON.parse(input);format='json';}catch{format='text';}}const text=typeof parsed==='string'?parsed:JSON.stringify(parsed)??'',tokens=text.toLowerCase().match(/[\p{L}\p{N}_-]+/gu)??[];const concepts=[...this.concepts].filter(([term])=>text.toLowerCase().includes(term)).map(([term,definition])=>({term,definition:copy(definition)}));const requested=parsed&&typeof parsed==='object'&&!Array.isArray(parsed)?parsed.tool:null;const candidates=typeof requested==='string'?[requested]:NanobotData.search({items:this.listTools(),query:tokens.join(' ')}).map(x=>x.value.name);const result={format,tokens,concepts,structured:typeof parsed==='object'?copy(parsed):null,candidateTools:[...new Set(candidates)],method:'structured parsing and lexical concept matching'};this.lastUnderstanding=result;return copy(result);}
+    registerAdapter(name,fn){if(typeof fn!=='function')throw TypeError('Adapter must be a callable function');this.adapters.set(String(name),fn);return name;}
+    async ask(name,input){const fn=this.adapters.get(name);if(!fn)throw Error('No intelligence adapter registered with that name');return await fn({id:this.bot.id,input:copy(input),goal:copy(this.bot.intelligence.goal),facts:this.knowledge.values(),concepts:Object.fromEntries(this.concepts),tools:this.listTools()});}
+    listTools(){return [...Object.entries(cognitionTools).map(([name,t])=>({name,description:t.description})),...Array.from(this.tools,([name,t])=>({name,description:t.description}))];}
+    async invoke(name,input){const t=this.tools.get(name)??cognitionTools[name];if(!t||typeof t.fn!=='function')throw Error('Unknown tool '+name);const start=Date.now();try{const result=await t.fn(this.bot,input,this);this.trace.push({name,time:start,status:'completed'});return result;}catch(e){this.trace.push({name,time:start,status:'failed',error:String(e)});throw e;}}
+    async executePlan(plan){if(!plan?.found||!Array.isArray(plan.steps))throw TypeError('Supply a successful plan');const results=[];for(const step of plan.steps){if(!step.tool)throw Error('No executable tool assigned to '+step.name);results.push({step:step.name,result:await this.invoke(step.tool,step.input)});}return results;}
+    inspect(){return {id:this.bot.id,facts:this.knowledge.facts,rules:this.knowledge.rules,concepts:this.concepts,tools:this.listTools(),functions:[...this.functions.keys()],classes:[...Object.keys(cognitionClasses),...this.classes.keys()],adapters:[...this.adapters.keys()],lastUnderstanding:this.lastUnderstanding,trace:this.trace};}
+  }
+  const cognitionClasses=Object.freeze({Logic:NanobotLogic,Knowledge:NanobotKnowledge,Planner:NanobotPlanner,Data:NanobotData});
+  const cognitionTools=Object.freeze(Object.assign(Object.create(null),{
+    'logic.evaluate':{description:'Evaluate arithmetic, comparisons and logical expressions',fn:(b,x,c)=>NanobotLogic.evaluate(x.expression??x,{facts:c.knowledge.values(),memory:b.memory,state:b.state,input:x.scope??{}})},
+    'knowledge.assert':{description:'Store a fact with provenance',fn:(b,x,c)=>c.knowledge.assert(x.key,x.value,x.source??b.id)},
+    'knowledge.rule':{description:'Define a structured inference rule',fn:(b,x,c)=>c.knowledge.define(x.name,x.when,x.then)},
+    'knowledge.infer':{description:'Deduce conclusions and identify conflicting facts',fn:(b,x,c)=>c.knowledge.infer(x??{})},
+    'knowledge.read':{description:'Read local facts and provenance',fn:(b,x,c)=>x?.key?copy(c.knowledge.facts.get(x.key)):c.knowledge.values()},
+    'reason.plan':{description:'Find a cost-aware plan from actions, state and goal',fn:(b,x)=>NanobotPlanner.plan(x)},
+    'reason.executePlan':{description:'Execute explicitly assigned tools in a computed plan',fn:(b,x,c)=>c.executePlan(x)},
+    'language.understand':{description:'Parse structured input and match known concepts and tools',fn:(b,x,c)=>c.understand(x)},
+    'language.teach':{description:'Learn a concept and its definition',fn:(b,x,c)=>c.teach(x.term,x.definition)},
+    'data.statistics':{description:'Calculate count sum mean median range and variance',fn:(b,x)=>NanobotData.statistics(x)},
+    'data.search':{description:'Search supplied text or records using lexical matching',fn:(b,x)=>NanobotData.search(x)},
+    'graph.path':{description:'Find shortest path through supplied directed weighted edges',fn:(b,x)=>NanobotData.path(x)},
+    'memory.write':{description:'Store individual memory',fn:(b,x)=>{b.memory[x.key]=copy(x.value);return copy(b.memory[x.key]);}},
+    'memory.read':{description:'Retrieve individual memory',fn:(b,x)=>copy(b.memory[x.key])},
+    'state.write':{description:'Set individual state',fn:(b,x)=>{b.state[x.key]=copy(x.value);return copy(b.state[x.key]);}},
+    'state.read':{description:'Read individual state',fn:(b,x)=>copy(b.state[x.key])},
+    'communication.send':{description:'Send message to another Nanobot ID',fn:(b,x)=>b.send(x.to,x.body)},
+    'communication.receive':{description:'Receive next message',fn:b=>b.receive()},
+    'shared.publish':{description:'Publish shared knowledge',fn:(b,x)=>{b.publish(x.key,x.value);return b.read(x.key);}},
+    'shared.read':{description:'Read shared knowledge',fn:(b,x)=>b.read(x.key)},
+    'body.move':{description:'Change model position',fn:(b,x)=>{if(!Array.isArray(x)||x.length!==3||!x.every(Number.isFinite))throw TypeError('Expected three coordinates');[b.wx,b.wy,b.wz]=x;return x;}},
+    'body.pose':{description:'Set joint angles in radians',fn:(b,x)=>{b.model.setPose(x.joint,x.angles);return x.joint;}},
+    'body.rotate':{description:'Rotate individual model in radians',fn:(b,x)=>{b.model.setRotation(x);return x;}},
+    'intelligence.observe':{description:'Record an observation',fn:(b,x)=>{b.intelligence.observe(x.key,x.value);return copy(x.value);}},
+    'intelligence.goal':{description:'Set individual goal',fn:(b,x)=>{b.intelligence.setGoal(x);return copy(x);}},
+    'intelligence.decide':{description:'Evaluate registered decision rules',fn:(b,x)=>b.intelligence.decide(x)},
+    'intelligence.act':{description:'Run chosen decision rule',fn:(b,x)=>b.intelligence.act(x)},
+    'intelligence.learn':{description:'Adjust rule weight from feedback',fn:(b,x)=>b.intelligence.learn(x.name,x.reward)},
+    'intelligence.ask':{description:'Invoke a user-connected intelligence adapter',fn:(b,x,c)=>c.ask(x.adapter,x.input)},
+    'function.call':{description:'Run individually registered callable function',fn:(b,x,c)=>c.call(x.name,...(x.args??[]))},
+    'bot.inspect':{description:'Inspect identity and individual capabilities',fn:(b,x,c)=>({id:b.id,position:[b.wx,b.wy,b.wz],status:b.status,joints:b.skeleton.length,capabilities:c.listTools().map(t=>t.name)})}
+  }));
+  class Nanobot {
+    constructor(id,wx,wy,wz){
+      this.id=id;this.type='nanobot';this.wx=wx;this.wy=wy;this.wz=wz;
+      this.memory=Object.create(null);this.state=Object.create(null);
+      this.inbox=[];this.status='idle';this.completed=0;this.failed=0;
+      this._tail=Promise.resolve();
+      this.model=new NanobotModel(id);this.skeleton=this.model.skeleton;this.intelligence=new NanobotIntelligence(this);this.cognition=new NanobotCognition(this);this.intelligence.cognition=this.cognition;
+    }
+    send(to,body){const recipient=get(to);const message={id:++sequence,from:this.id,to:recipient.id,body:copy(body),time:Date.now()};recipient.inbox.push(message);return message.id;}
+    receive(){return this.inbox.shift()??null;}
+    publish(key,value){knowledge.set(key,{value:copy(value),author:this.id,updatedAt:Date.now()});}
+    read(key){const entry=knowledge.get(key);return entry?copy(entry.value):undefined;}
+    execute(name,input){
+      const handler=handlers.get(name);if(!handler)return Promise.reject(new Error('Unknown operation '+name));
+      const payload=copy(input);const task=++sequence;
+      const run=async()=>{
+        this.status='working';active++;
+        try{const result=await handler(this,payload);this.completed++;completed++;return {task,bot:this.id,result};}
+        catch(error){this.failed++;failed++;throw error;}
+        finally{active--;this.status='idle';}
+      };
+      const result=this._tail.then(run);this._tail=result.catch(()=>{});return result;
+    }
+  }
+  for(let n=1;n<=10000;n++){
+    const id=String(n).padStart(2,'0');
+    const a=Math.random()*Math.PI*2,r=.75*Math.sqrt(Math.random());
+    bots.set(id,new Nanobot(id,r*Math.cos(a),(Math.random()-.5)*.30,r*Math.sin(a)));
+  }
+  for(const name of Object.keys(cognitionTools))handlers.set(name,(bot,input)=>bot.cognition.invoke(name,input));
+  return Object.freeze({
+    bots:Object.freeze(Array.from(bots.values())),get,
+    classes:Object.freeze({...cognitionClasses,Cognition:NanobotCognition,Intelligence:NanobotIntelligence,Model:NanobotModel,Bot:Nanobot}),
+    tools(){return Object.keys(cognitionTools);},
+    registerIntelligence(name,fn,ids=Array.from(bots.keys())){for(const id of ids)get(id).cognition.registerAdapter(name,fn);return ids.length;},
+    register(name,handler){if(typeof name!=='string'||!name.trim()||typeof handler!=='function')throw new TypeError('An operation name and function are required');handlers.set(name,handler);customOperations.add(name);},
+    unregister(name){customOperations.delete(name);return handlers.delete(name);},
+    isCustomOperation:name=>customOperations.has(name),
+    exportShared:()=>copy([...knowledge]),
+    restoreShared(entries){for(const [key,value] of entries)knowledge.set(key,copy(value));for(const b of bots.values())for(const m of b.inbox)sequence=Math.max(sequence,m.id||0);},
+    dispatch(id,name,input){return get(id).execute(name,input);},
+    async distribute(ids,name,inputs,concurrency=ids.length || 1){
+      if(!Array.isArray(ids)||!Array.isArray(inputs)||ids.length!==inputs.length)throw new TypeError('Supply one input per bot');
+      ids.forEach(get);if(!handlers.has(name))throw new Error('Unknown operation '+name);
+      const limit=Number(concurrency);if(!Number.isSafeInteger(limit)||limit<1)throw TypeError("Concurrency must be a positive integer");const results=new Array(ids.length);let next=0;
+      await Promise.all(Array.from({length:Math.min(limit,ids.length)},async()=>{
+        while(next<ids.length){const i=next++;try{results[i]={status:'fulfilled',value:await get(ids[i]).execute(name,inputs[i])};}catch(e){results[i]={status:'rejected',reason:String(e)};}
+        if(i%64===0)await new Promise(resolve=>setTimeout(resolve,0));}
+      }));return results;
+    },
+    knowledge(key){const entry=knowledge.get(key);return entry?copy(entry):undefined;},
+    status(){return {population:bots.size,active,completed,failed,operations:[...handlers.keys()],knowledgeEntries:knowledge.size};}
+  });
+})();
+scene.nanobots=nanobotRuntime.bots;
+window.nanobots=nanobotRuntime;
+const formationRuntime=(()=>{
+  const definitions=new Map(),groups=new Map(),membership=new Map();
+  const box=(x,y,z,cx,cy,cz,hx,hy,hz)=>Math.abs(x-cx)<=hx&&Math.abs(y-cy)<=hy&&Math.abs(z-cz)<=hz;
+  const wheel=(x,y,z,cx,cy,cz,r,half)=>Math.hypot(x-cx,y-cy)<=r&&Math.abs(z-cz)<=half;
+  const capsule=(x,z,cx,cz,half,r)=>Math.hypot(Math.max(0,Math.abs(x-cx)-half),z-cz)<=r;
+  definitions.set('car',(x,y,z)=>box(x,y,z,0,-.04,0,.57,.085,.235)||box(x,y,z,-.10,.095,0,.29,.105,.195)&&Math.abs(x+.10)<.29-Math.max(0,y-.06)*.55||[-.38,.38].some(cx=>[-.245,.245].some(cz=>wheel(x,y,z,cx,-.145,cz,.123,.064))));
+  definitions.set('drone',(x,y,z)=>box(x,y,z,0,0,0,.16,.07,.15)||Math.abs(y)<.045&&Math.abs(Math.abs(x)-Math.abs(z))<.055&&Math.abs(x)<.43&&Math.abs(z)<.43||[-.41,.41].some(cx=>[-.41,.41].some(cz=>{const r=Math.hypot(x-cx,z-cz);return Math.abs(y)<.045&&r<.19&&r>.145||Math.abs(y)<.025&&r<.155&&(Math.abs(x-cx)<.025||Math.abs(z-cz)<.025)||r<.07&&Math.abs(y)<.075;})));
+  definitions.set('tank',(x,y,z)=>box(x,y,z,0,-.035,0,.55,.105,.205)||box(x,y,z,-.08,.12,0,.25,.095,.17)||[-.265,.265].some(cz=>Math.abs(z-cz)<.105&&Math.hypot(Math.max(0,Math.abs(x)-.39),y+.125)<.115));
+  let serial=0;
+  function targets(shape,n){
+    let pts=[];for(let step=.035;step>=.006;step*=.8){pts=[];for(let x=-.75;x<=.75;x+=step)for(let y=-.32;y<=.32;y+=step)for(let z=-.75;z<=.75;z+=step){if(shape(x,y,z))pts.push([x,y,z]);}if(pts.length>=n)break;}
+    if(pts.length<n)throw new Error('Not enough target positions; supply explicit coordinates');
+    return Array.from({length:n},(_,i)=>pts[Math.floor((i+.5)*pts.length/n)]);
+  }
+  function register(name,shape){if(typeof name!=='string'||!name.trim()||typeof shape!=='function')throw new TypeError('Supply a form name and 3D shape function');definitions.set(name,shape);return name;}
+  function assemble(name,ids=nanobotRuntime.bots.map(b=>b.id),positions=null){
+    if(!Array.isArray(ids)||!ids.length)throw new TypeError('Supply bot IDs');
+    const members=ids.map(id=>nanobotRuntime.get(id));if(new Set(members).size!==members.length)throw new Error('Duplicate bot IDs');
+    const shape=definitions.get(name);if(!positions&&!shape)throw new Error('Unknown form '+name);
+    const points=positions?positions.map(p=>Array.from(p)):targets(shape,members.length);
+    if(points.length!==members.length||points.some(p=>p.length!==3||!p.every(Number.isFinite)))throw new TypeError('Supply one finite 3D target per bot');
+    if(new Set(points.map(p=>p.join(','))).size!==points.length)throw new Error('Duplicate positions');
+    const overlaps=new Set(members.map(b=>membership.get(b.id)).filter(Boolean));for(const id of overlaps)separate(id,false);
+    const id='form-'+(++serial),before=members.map(b=>[b.wx,b.wy,b.wz]);
+    groups.set(id,{id,name,members,before,points});
+    members.forEach((bot,i)=>{const [x,y,z]=points[i];bot.wx=x;bot.wy=y;bot.wz=z;bot.state.formation={id,name,target:[x,y,z]};membership.set(bot.id,id);});
+    return id;
+  }
+  function separate(id,restore=true){const group=groups.get(id);if(!group)return false;group.members.forEach((bot,i)=>{if(restore)[bot.wx,bot.wy,bot.wz]=group.before[i];delete bot.state.formation;membership.delete(bot.id);});groups.delete(id);return true;}
+  return Object.freeze({register,assemble,separate,forms:()=>[...definitions.keys()],groups:()=>[...groups.values()].map(g=>({id:g.id,name:g.name,ids:g.members.map(b=>b.id)}))});
+})();
+window.nanobotFormations=formationRuntime;
+
+const canvas=document.getElementById('environment');
+const label=document.createElement('a');label.className='account-label';label.target='_blank';label.rel='noopener noreferrer';document.body.appendChild(label);
+const botIdInput=document.getElementById('botId');
+const outline=document.createElement('div');outline.className='account-outline';document.body.appendChild(outline);
+let width=1,height=1,dpr=1,shown=0,ready=0,selected=null,hover=null,gesture=null;
+const view={x:0,y:0,zoom:1,yaw:0,pitch:Math.PI/3};
+const pointers=new Map(), reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const dist=3.6, radius=()=>Math.min(width,height)*.385;
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+function basis(){const a=view.yaw,p=view.pitch;return {right:[Math.cos(a),0,-Math.sin(a)],up:[-Math.sin(a)*Math.sin(p),Math.cos(p),-Math.cos(a)*Math.sin(p)],back:[Math.sin(a)*Math.cos(p),Math.sin(p),Math.cos(a)*Math.cos(p)]};}
+function project(o,b=basis()) {const v=[o.wx,o.wy,o.wz],depth=dist-dot(v,b.back),f=radius()*dist*view.zoom/Math.max(.15,depth);return {x:width/2+view.x+dot(v,b.right)*f,y:height/2+view.y-dot(v,b.up)*f,depth,size:.145*f,visible:depth>.15};}
+function planePoint(x,y,h=0){const b=basis(),f=radius()*dist*view.zoom,u=(x-width/2-view.x)/f,v=-(y-height/2-view.y)/f;const origin=b.back.map(q=>q*dist);const ray=b.back.map((q,i)=>-q+u*b.right[i]+v*b.up[i]);if(Math.abs(ray[1])<.002)return null;const t=(h-origin[1])/ray[1];if(t<=0)return null;return {x:origin[0]+t*ray[0],y:h,z:origin[2]+t*ray[2]};}
+// The same 3D scene is rendered by WebGL2 or the built-in perspective Canvas fallback.
+let gl=null,ctx=null,program=null,buffer=null,loc=null,renderer='Canvas2D perspective 3D';
+function initWebGL(){
+  try{gl=canvas.getContext('webgl2',{alpha:false,antialias:true,preserveDrawingBuffer:true});if(!gl)return false;
+    const compile=(kind,src)=>{const s=gl.createShader(kind);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;};
+    const vertex=compile(gl.VERTEX_SHADER,`#version 300 es\nin vec2 aPos;in vec2 aUV;out vec2 uv;uniform vec2 center;uniform vec2 extent;void main(){uv=aUV;gl_Position=vec4(center+aPos*extent,0.,1.);}`);
+    const fragment=compile(gl.FRAGMENT_SHADER,`#version 300 es\nprecision mediump float;in vec2 uv;out vec4 color;uniform sampler2D icon;void main(){color=texture(icon,uv);if(color.a<0.005)discard;}`);
+    program=gl.createProgram();gl.attachShader(program,vertex);gl.attachShader(program,fragment);gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));gl.useProgram(program);
+    buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,0,1,1,-1,1,1,-1,1,0,0,1,1,1,0]),gl.STATIC_DRAW);
+    const a=gl.getAttribLocation(program,'aPos'),b=gl.getAttribLocation(program,'aUV');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,16,0);gl.enableVertexAttribArray(b);gl.vertexAttribPointer(b,2,gl.FLOAT,false,16,8);
+    loc={center:gl.getUniformLocation(program,'center'),extent:gl.getUniformLocation(program,'extent'),icon:gl.getUniformLocation(program,'icon')};gl.uniform1i(loc.icon,0);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.clearColor(8/255,11/255,16/255,1);renderer='WebGL2';return true;
+  }catch(err){console.warn('WebGL initialization:',err);return false;}
+}
+// If a GL context was acquired but setup failed, release it and use a replacement canvas of the same identity.
+let surface=canvas;
+if(!initWebGL()){if(gl){surface=canvas.cloneNode(false);canvas.replaceWith(surface);gl=null;}ctx=surface.getContext('2d');}
+function upload(o){if(!gl)return;const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,o.image);o.texture=t;}
+const boneCount=scene.nanobots[0].skeleton.length;
+const botVertices=new Float32Array(scene.nanobots.length*boneCount*7);
+let botProgram=null,botBuffer=null,botVAO=null,iconVAO=null,botUniforms=null;
+function initBotRenderer(){
+  if(!gl)return;
+  const compile=(type,source)=>{const shader=gl.createShader(type);gl.shaderSource(shader,source);gl.compileShader(shader);if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));return shader;};
+  botProgram=gl.createProgram();
+  gl.attachShader(botProgram,compile(gl.VERTEX_SHADER,`#version 300 es
+  in vec3 corner;in vec3 startPoint;in vec3 endPoint;in float boneWidth;
+  uniform vec3 cameraRight,cameraUp,cameraBack;uniform vec2 viewport,pan;uniform float focal,cameraDistance;
+  out float shade;
+  void main(){vec3 delta=endPoint-startPoint;vec3 axis=normalize(delta);vec3 ref=abs(axis.z)<.95?vec3(0.,0.,1.):vec3(0.,1.,0.);vec3 side=normalize(cross(axis,ref));vec3 forward=cross(side,axis);vec3 p=mix(startPoint,endPoint,corner.y+.5)+boneWidth*(corner.x*side+corner.z*forward);float d=cameraDistance-dot(p,cameraBack);gl_Position=vec4(2.*(focal*dot(p,cameraRight)+pan.x*d)/viewport.x,2.*(focal*dot(p,cameraUp)-pan.y*d)/viewport.y,((d-.15)/20.*2.-1.)*d,d);shade=.58+.42*(corner.z+.5);}`));
+  gl.attachShader(botProgram,compile(gl.FRAGMENT_SHADER,`#version 300 es
+  precision mediump float;in float shade;out vec4 color;
+  void main(){color=vec4(vec3(.48,.83,1.)*shade,1.);}`));
+  gl.linkProgram(botProgram);if(!gl.getProgramParameter(botProgram,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(botProgram));
+  iconVAO=gl.createVertexArray();gl.bindVertexArray(iconVAO);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+  const a=gl.getAttribLocation(program,'aPos'),b=gl.getAttribLocation(program,'aUV');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,16,0);gl.enableVertexAttribArray(b);gl.vertexAttribPointer(b,2,gl.FLOAT,false,16,8);
+  botVAO=gl.createVertexArray();gl.bindVertexArray(botVAO);
+  const corners=[[-.5,-.5,-.5],[.5,-.5,-.5],[.5,.5,-.5],[-.5,.5,-.5],[-.5,-.5,.5],[.5,-.5,.5],[.5,.5,.5],[-.5,.5,.5]];
+  const faces=[[0,1,2,0,2,3],[4,6,5,4,7,6],[0,4,5,0,5,1],[3,2,6,3,6,7],[0,3,7,0,7,4],[1,5,6,1,6,2]];
+  const mesh=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,mesh);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(faces.flat().flatMap(i=>corners[i])),gl.STATIC_DRAW);const c=gl.getAttribLocation(botProgram,'corner');gl.enableVertexAttribArray(c);gl.vertexAttribPointer(c,3,gl.FLOAT,false,12,0);
+  botBuffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,botBuffer);gl.bufferData(gl.ARRAY_BUFFER,botVertices.byteLength,gl.DYNAMIC_DRAW);
+  for(const [name,size,offset] of [['startPoint',3,0],['endPoint',3,12],['boneWidth',1,24]]){const i=gl.getAttribLocation(botProgram,name);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,size,gl.FLOAT,false,28,offset);gl.vertexAttribDivisor(i,1);}
+  botUniforms=Object.fromEntries(['cameraRight','cameraUp','cameraBack','viewport','pan','focal','cameraDistance'].map(k=>[k,gl.getUniformLocation(botProgram,k)]));gl.bindVertexArray(iconVAO);
+}
+initBotRenderer();
+let botsRendered=0;
+function drawBots(b){
+  let count=0,index=0;
+  if(!gl){ctx.strokeStyle='rgba(125,210,255,.85)';ctx.lineCap='round';}
+  for(const bot of scene.nanobots){
+    const p=project(bot,b);if(!p.visible||p.x<-p.size||p.x>width+p.size||p.y<-p.size||p.y>height+p.size)continue;
+    for(const bone of bot.skeleton){
+      const ax=bot.wx+bone.start[0],ay=bot.wy+bone.start[1],az=bot.wz+bone.start[2],bx=bot.wx+bone.end[0],by=bot.wy+bone.end[1],bz=bot.wz+bone.end[2];
+      if(gl){botVertices[index++]=ax;botVertices[index++]=ay;botVertices[index++]=az;botVertices[index++]=bx;botVertices[index++]=by;botVertices[index++]=bz;botVertices[index++]=bone.width;}
+      else{const a=project({wx:ax,wy:ay,wz:az},b),z=project({wx:bx,wy:by,wz:bz},b);if(!a.visible||!z.visible)continue;ctx.lineWidth=Math.max(.35,bone.width*a.size/.145);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(z.x,z.y);ctx.stroke();}
+    }count++;
+  }
+  botsRendered=count;
+  if(gl&&index){gl.useProgram(botProgram);gl.bindVertexArray(botVAO);gl.bindBuffer(gl.ARRAY_BUFFER,botBuffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,botVertices.subarray(0,index));gl.uniform3fv(botUniforms.cameraRight,b.right);gl.uniform3fv(botUniforms.cameraUp,b.up);gl.uniform3fv(botUniforms.cameraBack,b.back);gl.uniform2f(botUniforms.viewport,width,height);gl.uniform2f(botUniforms.pan,view.x,view.y);gl.uniform1f(botUniforms.focal,radius()*dist*view.zoom);gl.uniform1f(botUniforms.cameraDistance,dist);gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);gl.drawArraysInstanced(gl.TRIANGLES,0,36,index/7);gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(iconVAO);gl.useProgram(program);}
+}
+let rendered=[];
+function render(){
+  const b=basis();rendered=scene.objects.filter((o,i)=>i<shown&&o.ready).map(o=>{const p=project(o,b);Object.assign(o,{x:p.x,y:p.y,radius:p.size/2,depth:p.depth});return {o,...p};}).filter(p=>p.visible).sort((a,b)=>b.depth-a.depth);
+  if(gl){gl.viewport(0,0,surface.width,surface.height);gl.clear(gl.COLOR_BUFFER_BIT);drawBots(b);gl.useProgram(program);for(const p of rendered){if(!p.o.texture)continue;gl.bindTexture(gl.TEXTURE_2D,p.o.texture);gl.uniform2f(loc.center,p.x/width*2-1,1-p.y/height*2);gl.uniform2f(loc.extent,p.size/width,p.size/height);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}}
+  else{ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=scene.background;ctx.fillRect(0,0,width,height);drawBots(b);for(const p of rendered)ctx.drawImage(p.o.image,p.x-p.size/2,p.y-p.size/2,p.size,p.size);}
+  const activeObject=selected||hover;const active=activeObject?.type==='nanobot'?botBounds(activeObject,b):rendered.find(p=>p.o===activeObject);outline.style.display=active?'block':'none';if(active){const d=active.size+5;Object.assign(outline.style,{left:`${active.x-d/2}px`,top:`${active.y-d/2}px`,width:`${d}px`,height:`${d}px`,borderColor:selected?'#80cfff':'#b7c4d0'});}
+  const chosen=selected?.type==='nanobot'?botBounds(selected,b):rendered.find(p=>p.o===selected);label.style.display=chosen?'block':'none';if(chosen){if(selected.type==='nanobot'){label.textContent='Nanobot '+selected.id;label.removeAttribute('href');label.title='Nanobot '+selected.id;}else{label.textContent=selected.name+' ↗';label.href=selected.url;label.title=selected.linkSource+' — '+selected.url;}const w=label.offsetWidth,h=label.offsetHeight;label.style.left=clamp(chosen.x-w/2,8,Math.max(8,width-w-8))+'px';let y=chosen.y+chosen.size/2+9;if(y+h>height)y=chosen.y-chosen.size/2-h-9;label.style.top=clamp(y,8,Math.max(8,height-h-8))+'px';}
+}
+function resize(){const r=surface.getBoundingClientRect();width=Math.max(1,r.width);height=Math.max(1,r.height);dpr=Math.min(window.devicePixelRatio||1,2);surface.width=Math.round(width*dpr);surface.height=Math.round(height*dpr);render();}
+function start(){if(reduced){shown=scene.objects.length;render();return;}const timer=setInterval(()=>{shown=Math.min(scene.objects.length,shown+1);render();if(shown>=scene.objects.length)clearInterval(timer);},65);}
+scene.objects.forEach((o,i)=>{o.id='account-'+(i+1);const angle=-Math.PI/2+2*Math.PI*i/scene.objects.length;o.homeX=o.wx=Math.cos(angle);o.homeY=o.wy=0;o.homeZ=o.wz=Math.sin(angle);o.image=new Image();o.image.onload=()=>{o.ready=true;upload(o);ready++;if(ready===scene.objects.length)start();};o.image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(o.svg);});
+function point(e){const r=surface.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
+function botBounds(bot,b=basis()){
+  let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
+  for(const bone of bot.skeleton){for(const v of [bone.start,bone.end]){const p=project({wx:bot.wx+v[0],wy:bot.wy+v[1],wz:bot.wz+v[2]},b);if(!p.visible)continue;const r=bone.width*p.size/.145;left=Math.min(left,p.x-r);right=Math.max(right,p.x+r);top=Math.min(top,p.y-r);bottom=Math.max(bottom,p.y+r);}}
+  if(!Number.isFinite(left)||right<0||left>width||bottom<0||top>height)return null;
+  return {o:bot,x:(left+right)/2,y:(top+bottom)/2,size:Math.max(12,right-left,bottom-top)};
+}
+function hit(p){
+  for(let i=rendered.length-1;i>=0;i--){const q=rendered[i];if(Math.hypot(p.x-q.x,p.y-q.y)<=q.size/2+3)return q.o;}
+  const b=basis();let best=null,bestDepth=Infinity,bestDistance=Infinity;
+  for(const bot of scene.nanobots){const c=project(bot,b);if(!c.visible||Math.hypot(p.x-c.x,p.y-c.y)>.05*c.size/.145+3)continue;
+    for(const bone of bot.skeleton){const a=project({wx:bot.wx+bone.start[0],wy:bot.wy+bone.start[1],wz:bot.wz+bone.start[2]},b),z=project({wx:bot.wx+bone.end[0],wy:bot.wy+bone.end[1],wz:bot.wz+bone.end[2]},b);if(!a.visible||!z.visible)continue;
+      const dx=z.x-a.x,dy=z.y-a.y,t=clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1),0,1),d=Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy),depth=a.depth+(z.depth-a.depth)*t;
+      const r=Math.max(2,bone.width*Math.max(a.size,z.size)/.145*.75);if(d<=r&&(depth<bestDepth||(depth===bestDepth&&d<bestDistance))){best=bot;bestDepth=depth;bestDistance=d;}
+    }
+  }return best;
+}
+function zoomAt(x,y,next){const ratio=clamp(next,.25,8)/view.zoom;view.zoom*=ratio;view.x=x-width/2-(x-width/2-view.x)*ratio;view.y=y-height/2-(y-height/2-view.y)*ratio;render();}
+function reset(){Object.assign(view,{x:0,y:0,zoom:1,yaw:0,pitch:Math.PI/3});selected=hover=null;botIdInput.value='';scene.objects.forEach(o=>{o.wx=o.homeX;o.wy=o.homeY;o.wz=o.homeZ;});render();}
+// Native browser host bridge. Ordinary browsers open real top-level web pages.
+let nativeBrowser=null,pendingAccount=null;
+const nativeMode=Boolean(window.qt&&window.qt.webChannelTransport);
+if(nativeMode){
+  const channelScript=document.createElement('script');
+  channelScript.src='qrc:///qtwebchannel/qwebchannel.js';
+  channelScript.onload=()=>{new QWebChannel(window.qt.webChannelTransport,channel=>{
+    nativeBrowser=channel.objects.browserHost;
+    if(pendingAccount){nativeBrowser.openAccount(pendingAccount.id,pendingAccount.url);pendingAccount=null;}
+  });};
+  document.head.appendChild(channelScript);
+}
+function openAccount(o){
+  if(!o||!o.url)return;
+  if(typeof window.playwrightOpenAccount==='function')return window.playwrightOpenAccount(o.id,o.url);
+  if(typeof window.puppeteerOpenAccount==='function')return window.puppeteerOpenAccount(o.id,o.url);
+  if(nativeMode){if(nativeBrowser)nativeBrowser.openAccount(o.id,o.url);else {pendingAccount={id:o.id,url:o.url};return {queued:true,id:o.id};}return {dispatched:true,id:o.id};}
+  window.open(o.url,'_blank','noopener');return {dispatched:true,id:o.id,url:o.url,host:'browser'};
+}
+label.addEventListener('click',e=>{if(e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();Promise.resolve(openAccount(selected)).catch(e=>liveLog("Portal error",String(e)));});
+function select(o){selected=o;botIdInput.value=o?.type==='nanobot'?o.id:'';surface.setAttribute('aria-label',o?(o.type==='nanobot'?`Selected Nanobot: ${o.id}`:`Selected account: ${o.name}`):'3D digital operating environment with 38 account icons and 10000 Nanobots');render();}
+document.getElementById('botSelector').addEventListener('submit',e=>{e.preventDefault();const n=Number(botIdInput.value);if(!Number.isInteger(n)||n<1||n>10000){botIdInput.setCustomValidity('Enter an ID from 01 to 10000');botIdInput.reportValidity();return;}const bot=nanobotRuntime.get(n);if(!botBounds(bot)){const p=project(bot);view.x+=width/2-p.x;view.y+=height/2-p.y;}select(bot);surface.focus({preventScroll:true});});
+botIdInput.addEventListener('input',()=>botIdInput.setCustomValidity(''));
+surface.addEventListener('pointerdown',e=>{if(e.button!==0&&e.button!==1&&e.button!==2)return;e.preventDefault();surface.focus({preventScroll:true});const p=point(e);pointers.set(e.pointerId,p);surface.setPointerCapture(e.pointerId);
+  if(pointers.size===2){const [a,b]=pointers.values();gesture={kind:'pinch',distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),zoom:view.zoom,x:view.x,y:view.y,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2};return;}
+  if(pointers.size>2)return;
+  const o=e.button===0?hit(p):null;const w=o?planePoint(p.x,p.y,o.wy):null;gesture={kind:o?.type==='account-icon'?(e.shiftKey?'lift':'object'):(e.shiftKey||e.button!==0?'pan':'orbit'),id:e.pointerId,start:p,last:p,object:o,moved:false,dx:w?o.wx-w.x:0,dz:w?o.wz-w.z:0};surface.style.cursor='grabbing';
+});
+surface.addEventListener('pointermove',e=>{const p=point(e);if(pointers.has(e.pointerId))pointers.set(e.pointerId,p);
+  if(gesture?.kind==='pinch'&&pointers.size>=2){const [a,b]=pointers.values();view.zoom=clamp(gesture.zoom*Math.hypot(a.x-b.x,a.y-b.y)/gesture.distance,.25,8);const r=view.zoom/gesture.zoom;view.x=(a.x+b.x)/2-width/2-(gesture.cx-width/2-gesture.x)*r;view.y=(a.y+b.y)/2-height/2-(gesture.cy-height/2-gesture.y)*r;render();return;}
+  if(gesture&&gesture.id===e.pointerId){const g=gesture;if(Math.hypot(p.x-g.start.x,p.y-g.start.y)>3)g.moved=true;if(g.moved){const dx=p.x-g.last.x,dy=p.y-g.last.y;if(g.kind==='object'){const w=planePoint(p.x,p.y,g.object.wy);if(w){g.object.wx=w.x+g.dx;g.object.wz=w.z+g.dz;}selected=g.object;}else if(g.kind==='lift'){g.object.wy=clamp(g.object.wy-dy/(radius()*view.zoom),-2,2);selected=g.object;}else if(g.kind==='pan'){view.x+=dx;view.y+=dy;}else{view.yaw+=dx*.007;view.pitch=clamp(view.pitch+dy*.006,.18,Math.PI/2-.025);}render();}g.last=p;return;}
+  if(!gesture){const o=hit(p);if(o!==hover){hover=o;surface.title=o?(o.type==='nanobot'?'Nanobot '+o.id:o.name+' — '+o.url):'';surface.style.cursor=o?'pointer':'default';render();}}
+});
+function release(e,canceled){pointers.delete(e.pointerId);if(gesture?.kind==='pinch'){if(pointers.size===0)gesture=null;}else if(gesture?.id===e.pointerId){if(!canceled&&!gesture.moved){select(gesture.object);Promise.resolve(openAccount(gesture.object)).catch(e=>liveLog("Portal error",String(e)));}gesture=null;}surface.style.cursor='default';}
+surface.addEventListener('pointerup',e=>release(e,false));surface.addEventListener('pointercancel',e=>release(e,true));surface.addEventListener('lostpointercapture',e=>release(e,true));
+surface.addEventListener('pointerleave',()=>{if(!gesture){hover=null;render();}});
+surface.addEventListener('wheel',e=>{e.preventDefault();const p=point(e);zoomAt(p.x,p.y,view.zoom*Math.exp(-e.deltaY*(e.deltaMode===1?.04:e.deltaMode===2?.5:.0015)));},{passive:false});
+surface.addEventListener('dblclick',e=>{if(!hit(point(e)))reset();});
+surface.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;const n=scene.objects.length,i=scene.objects.indexOf(selected);if(e.key==='Enter'&&selected){Promise.resolve(openAccount(selected)).catch(e=>liveLog("Portal error",String(e)));}else if(e.key==='Escape'){select(null);}else if(e.key.toLowerCase()==='r'||e.key==='Home'){reset();}else if(e.key==='+'||e.key==='='){zoomAt(width/2,height/2,view.zoom*1.2);}else if(e.key==='-'){zoomAt(width/2,height/2,view.zoom/1.2);}else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){select(scene.objects[(i+(e.key==='ArrowRight'?1:i<0?0:-1)+n)%n]);}else if(e.key==='ArrowUp'||e.key==='ArrowDown'){view.y+=e.key==='ArrowUp'?30:-30;render();}else{return;}e.preventDefault();});
+document.getElementById('assembleForm').addEventListener('click',()=>{for(const g of formationRuntime.groups())formationRuntime.separate(g.id);formationRuntime.assemble(document.getElementById('formationType').value);render();});
+document.getElementById('releaseForm').addEventListener('click',()=>{for(const g of formationRuntime.groups())formationRuntime.separate(g.id);render();});
+window.addEventListener('resize',resize);resize();window.digitalEnvironment=scene;window.renderEnvironment=render;
+window.environmentStatus=()=>({objects:scene.objects.length,loaded:ready,visible:shown,rendered:rendered.length,nanobots:scene.nanobots.length,botsRendered,connections:0,renderer,selected:selected?.type==='nanobot'?selected.id:selected?.name??null,zoom:view.zoom,pan:{x:view.x,y:view.y},camera:{yaw:view.yaw,pitch:view.pitch},dimensions:3,nativeBrowserHost:!!nativeBrowser,puppeteerHost:typeof window.puppeteerOpenAccount==='function',nanobotsRuntimeConnected:scene.nanobots===nanobotRuntime.bots,externalNanobotsRuntimeConnected:false});
+
+const ctl=id=>document.getElementById(id), C=key=>ctl('ctl'+key), panel=ctl('fullControls');
+const deg=180/Math.PI, rad=Math.PI/180;
+let controlSelection=null;
+const val=k=>C(k).value, set=(k,v)=>{C(k).value=v??'';};
+const num=k=>{if(!val(k).trim())throw Error(k+' is required');const n=Number(val(k));if(!Number.isFinite(n))throw Error(k+' must be finite');return n;};
+const vec=k=>['X','Y','Z'].map(axis=>num(k+axis));
+const parse=t=>{if(!t.trim())return null;try{return JSON.parse(t)}catch{return t}};
+const key=k=>{const v=val(k).trim();if(!v)throw Error('A name or key is required');return v};
+function showResult(x){C('Output').textContent=formatResult(x);C('Result').textContent=x?.id?.startsWith?.('objective-')?x.status:'Completed';}
+function choices(k,items){const e=C(k),old=e.value;e.replaceChildren();for(const [v,t] of items)e.add(new Option(t,v));if([...e.options].some(o=>o.value===old))e.value=old;}
+function ids(k){return parseIds(val(k));}
+function parseIds(value){const text=String(value).trim().toLowerCase();if(text==='selected'||text==='auto')return [bot().id];if(text==='all')return nanobotRuntime.bots.map(b=>b.id);const out=new Set();for(const item of text.split(',').map(t=>t.trim())){const match=/^(\d+)(?:\s*-\s*(\d+))?$/.exec(item);if(!match)throw Error('Use all, individual IDs or ID ranges');const a=Number(match[1]),b=Number(match[2]??a);if(a<1||b>10000||b<a)throw Error('IDs must be 01 through 10000');for(let n=a;n<=b;n++)out.add(nanobotRuntime.get(n).id)}return [...out]}
+const bot=()=>nanobotRuntime.get(num('BotId')), account=()=>{const a=scene.objects.find(o=>o.id===val('Account'));if(!a)throw Error('Select an account');return a;};
+function readCamera(){set('Yaw',+(view.yaw*deg).toFixed(3));set('Pitch',+(view.pitch*deg).toFixed(3));set('Zoom',+view.zoom.toFixed(4));set('PanX',+view.x.toFixed(2));set('PanY',+view.y.toFixed(2));}
+function readAccount(a=account()){set('Account',a.id);set('AccountUrl',a.url);set('AccountRules',a.rules.join('\n'));['X','Y','Z'].forEach((x,i)=>set('Account'+x,[a.wx,a.wy,a.wz][i]));}
+function readJoint(b=bot()){const j=b.skeleton.find(j=>j.name===val('Joint'));if(j)['X','Y','Z'].forEach((x,i)=>set('Joint'+x,+(j.rotation[i]*deg).toFixed(3)));}
+function readBot(b=bot()){set('BotId',Number(b.id));botIdInput.value=b.id;['X','Y','Z'].forEach((x,i)=>{set('Bot'+x,[b.wx,b.wy,b.wz][i]);set('Rot'+x,+(b.model.rotation[i]*deg).toFixed(3));});choices('Joint',b.skeleton.map(j=>[j.name,j.name]));readJoint(b);set('Goal',b.intelligence.goal===null?'':JSON.stringify(b.intelligence.goal));choices('CognitionTool',b.cognition.listTools().map(t=>[t.name,t.name]));}
+function refreshGroups(){const quick=ctl('formationType'),prior=quick.value;quick.replaceChildren(...formationRuntime.forms().map(n=>new Option(n==='tank'?'Tracked vehicle':n.charAt(0).toUpperCase()+n.slice(1),n)));if([...quick.options].some(o=>o.value===prior))quick.value=prior;choices('Form',formationRuntime.forms().map(n=>[n,n]));choices('Group',formationRuntime.groups().map(g=>[g.id,`${g.id}: ${g.name} (${g.ids.length})`]));}
+function focusObject(o){if(!o)throw Error('Select an object');const p=project(o);view.x+=width/2-p.x;view.y+=height/2-p.y;select(o);readCamera();}
+function userFunction(k){const fn=new Function('return ('+key(k)+')')();if(typeof fn!=='function')throw Error('Enter a JavaScript function');return fn;}
+function inspectBot(b){return {id:b.id,status:b.status,position:[b.wx,b.wy,b.wz],model:b.model.geometry,rotation:Array.from(b.model.rotation),meshes:b.model.meshes,skeleton:b.skeleton,state:b.state,memory:b.memory,inbox:b.inbox.length,completed:b.completed,failed:b.failed};}
+function inspectIntelligence(b){const i=b.intelligence;return {id:b.id,goal:i.goal,observations:i.observations,rules:i.rules,experience:i.experience,lastDecision:i.lastDecision};}
+
+function formatResult(value){
+ const seen=new WeakSet();
+ if(typeof value==='string')return value;
+ return JSON.stringify(value,(_k,v)=>{if(typeof v==='function')return v.toString();if(typeof v==='bigint')return String(v);if(v instanceof Map)return Object.fromEntries(v);if(ArrayBuffer.isView(v))return Array.from(v);if(v&&typeof v==='object'){if(seen.has(v))return '[shared reference]';seen.add(v);}return v;},2)??'undefined';
+}
+const liveEntries=[];
+function liveLog(kind,value){const text=formatResult(value);liveEntries.push({time:new Date().toISOString(),kind,value:text});const output=C('ChatLog');const entry=liveEntries.at(-1);output.append(document.createTextNode(`${entry.time} ${entry.kind}\n${entry.value}\n\n`));output.scrollTop=output.scrollHeight;}
+const chatTool=(name,input,targets)=>({kind:'tool',tool:name,input,targets});
+function convertChat(raw,defaultTargets){
+ let text=String(raw).trim();if(!text)throw Error('Enter a command or message');
+ let targets=defaultTargets??(val('ChatTarget').trim()||'selected');let m;
+ if(text.startsWith('{')){const o=JSON.parse(text);if(!o||Array.isArray(o))throw Error('Expected a command object');if(o.action)return {kind:'control',action:o.action,fields:o.fields??{}};if(o.tool)return chatTool(o.tool,o.input??null,o.ids??o.bot??targets);if(o.operation)return {kind:'operation',operation:o.operation,input:o.input??null,targets:o.ids??o.bot??targets};throw Error('Use action, tool, or operation in the command object');}
+ if((m=/^(?:nanobots?|bots?)\s+(all|\d+(?:\s*-\s*\d+)?(?:\s*,\s*\d+(?:\s*-\s*\d+)?)*)\s*[:,]?\s+(.+)$/is.exec(text))){targets=m[1];text=m[2].trim();}
+ if(/^(?:show\s+)?(?:swarm|runtime|nanobots?)\s+status[?.!]?$/i.test(text)||/^(?:how many|count)\s+(?:nano)?bots[?.!]?$/i.test(text))return {kind:'status'};
+ if(/^(?:list|show)\s+(?:all\s+)?(?:available\s+)?tools[?.!]?$/i.test(text))return {kind:'tools',targets};
+ if((m=/^(?:select|focus|inspect)\s+(?:nanobot|bot)\s+(\d+)$/i.exec(text)))return {kind:'control',action:({select:'botSelect',focus:'botFocus',inspect:'botInspect'})[text.split(/\s/)[0].toLowerCase()],fields:{BotId:m[1]}};
+ if((m=/^move\s+(?:(?:nanobot|bot)\s+(\d+)\s+)?to\s*[\[(]?\s*(-?\d*\.?\d+)\s*[, ]\s*(-?\d*\.?\d+)\s*[, ]\s*(-?\d*\.?\d+)\s*[\])]?$/i.exec(text)))return chatTool('body.move',m.slice(2).map(Number),m[1]??targets);
+ if((m=/^(?:assemble|form|transform(?:\s+into)?)\s+(?:a\s+|an\s+|into\s+)?(.+)$/i.exec(text))){const name=m[1].toLowerCase().trim().replace(/^a\s+/,'');const match=formationRuntime.forms().find(f=>f.toLowerCase()===name)||(name==='tracked vehicle'?'tank':null);if(match)return {kind:'formation',name:match,targets:targets==='selected'?'all':targets};}
+ if(/^(?:separate|disassemble|release)(?:\s+(?:all|formations|the swarm))?$/i.test(text))return {kind:'control',action:'separateAll',fields:{}};
+ if((m=/^(?:send|message|tell)\s+(?:nanobot\s+|bot\s+)?(\d+)\s*[: ]\s*(.+)$/is.exec(text)))return chatTool('communication.send',{to:Number(m[1]),body:m[2]},targets);
+ if(/^(?:receive|read next message|receive message)$/i.test(text))return chatTool('communication.receive',null,targets);
+ if((m=/^(?:remember|store|write memory)\s+([^=]+?)\s*=\s*(.+)$/is.exec(text)))return chatTool('memory.write',{key:m[1].trim(),value:parse(m[2])},targets);
+ if((m=/^(?:recall|read memory)\s+(.+)$/is.exec(text)))return chatTool('memory.read',{key:m[1].trim()},targets);
+ if((m=/^(?:publish|share)\s+([^=]+?)\s*=\s*(.+)$/is.exec(text)))return chatTool('shared.publish',{key:m[1].trim(),value:parse(m[2])},targets);
+ if((m=/^(?:read shared|read knowledge)\s+(.+)$/is.exec(text)))return chatTool('shared.read',{key:m[1].trim()},targets);
+ if((m=/^(?:set\s+)?goal\s*[:=]?\s+(.+)$/is.exec(text)))return chatTool('intelligence.goal',parse(m[1]),targets);
+ if((m=/^(?:calculate|compute|what is)\s+(-?\d+(?:\.\d+)?)\s*(\+|\-|\*|\/|plus|minus|times|divided by)\s*(-?\d+(?:\.\d+)?)\s*[?]?$/i.exec(text)))return chatTool('logic.evaluate',{op:({'+':'add','plus':'add','-':'sub','minus':'sub','*':'mul','times':'mul','/':'div','divided by':'div'})[m[2].toLowerCase()],args:[Number(m[1]),Number(m[3])]},targets);
+ if((m=/^(?:execute|run|use)\s+([\w.-]+)(?:\s+([\s\S]+))?$/i.exec(text)))return chatTool(m[1],parse(m[2]??''),targets);
+ return {kind:'message',text,targets,adapter:val('ChatAdapter').trim()};
+}
+async function executeChat(plan){
+ if(plan.kind==='status')return nanobotRuntime.status();
+ if(plan.kind==='control'){if(!Object.hasOwn(actions,plan.action)||plan.action.startsWith('chat'))throw Error('Unknown control '+plan.action);for(const [k,v] of Object.entries(plan.fields)){if(!C(k)||!('value' in C(k)))throw Error('Unknown control field '+k);set(k,typeof v==='object'?JSON.stringify(v):v);}return await actions[plan.action]();}
+ const list=Array.isArray(plan.targets)?[...new Set(plan.targets.map(n=>nanobotRuntime.get(n).id))]:parseIds(plan.targets);if(!list.length)throw Error('No target bots');
+ if(plan.kind==='tools')return list.length===1?nanobotRuntime.get(list[0]).cognition.listTools():{targets:list.length,common:nanobotRuntime.tools(),perBot:list.map(id=>({id,custom:[...nanobotRuntime.get(id).cognition.tools.keys()]})).filter(b=>b.custom.length)};
+ if(plan.kind==='formation'){const id=formationRuntime.assemble(plan.name,list);refreshGroups();set('Group',id);render();return {formation:id,name:plan.name,bots:list.length};}
+ let success=0,failed=0;const results=[];const operation=plan.kind==='operation'?plan.operation:plan.tool;
+ const done=await Promise.allSettled(list.map(async id=>{const b=nanobotRuntime.get(id);if(plan.kind==='message'){
+   const understanding=(await nanobotRuntime.dispatch(id,'language.understand',plan.text)).result;
+   b.intelligence.observe('owner.message',plan.text);
+   if(plan.adapter)return {understanding,reply:await b.cognition.ask(plan.adapter,plan.text)};
+   const decision=b.intelligence.decide(plan.text);if(decision)return {understanding,decision,result:await b.intelligence.act(plan.text)};
+   return {understanding,decision:null,message:'Received; no matching executable instruction or registered reasoning rule.'};
+ }if(plan.kind==='tool'&&b.cognition.tools.has(operation))return await b.cognition.invoke(operation,plan.input);return (await nanobotRuntime.dispatch(id,operation,plan.input)).result;}));
+ done.forEach((r,i)=>{const record=r.status==='fulfilled'?{id:list[i],status:'fulfilled',result:r.value}:{id:list[i],status:'rejected',error:String(r.reason)};results.push(record);if(r.status==='fulfilled')success++;else failed++;});
+ liveLog('Progress',`${success+failed}/${list.length} completed; ${failed} rejected`);
+ render();readBot();return {targets:list.length,fulfilled:success,rejected:failed,results};
+}
+window.nanobotChat=Object.freeze({convert:convertChat,execute:executeChat,history:()=>liveEntries.map(e=>({...e})),controls:()=>Object.keys(actions)});
+
+const collectiveRuntime=(()=>{
+ const population=nanobotRuntime.bots, lessons=new Map(), workflows=new Map(), active=new Map(), claims=new Map(), recovery=new Map(), journal=[], dirty=new Map();let dirtyRevision=0;
+ const stamp=()=>new Date().toISOString(), clone=x=>structuredClone(x), serial=()=>globalThis.crypto?.randomUUID?.()??`${Date.now()}-${Math.random()}`;
+ let db=null, storage='opening', writes=Promise.resolve(), saves=Promise.resolve();
+ const tx=(store,mode,work)=>new Promise((resolve,reject)=>{const t=db.transaction(store,mode);let result;try{result=work(t.objectStore(store));}catch(e){t.abort();reject(e);return;}t.oncomplete=()=>resolve(result?.result);t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error??Error('Storage transaction aborted'));});
+ const reportStorage=e=>{storage='unavailable: '+String(e);console.error('Nanobot persistence:',e);};
+ function snapshot(b){const i=b.intelligence,c=b.cognition;return {id:b.id,memory:b.memory,state:b.state,goal:i.goal,observations:[...i.observations],experience:i.experience,knowledge:[...c.knowledge.facts],knowledgeRules:[...c.knowledge.rules],revision:c.knowledge.revision,concepts:[...c.concepts],inbox:b.inbox,completed:b.completed,failed:b.failed,trace:c.trace,learning:[...b.collectiveLearning],position:[b.wx,b.wy,b.wz],rotation:Array.from(b.model.rotation),pose:b.skeleton.map(j=>[j.name,Array.from(j.rotation)])};}
+ function restore(s){const b=nanobotRuntime.get(s.id),i=b.intelligence,c=b.cognition;Object.assign(b.memory,s.memory);Object.assign(b.state,s.state);delete b.state.formation;i.goal=s.goal;i.observations=new Map(s.observations);i.experience=s.experience;c.knowledge.facts=new Map(s.knowledge);c.knowledge.rules=new Map(s.knowledgeRules);c.knowledge.revision=s.revision;c.concepts=new Map(s.concepts);c.trace=s.trace;b.inbox=s.inbox;b.completed=s.completed;b.failed=s.failed;b.collectiveLearning=new Map(s.learning);[b.wx,b.wy,b.wz]=s.position;b.model.rotation.set(s.rotation);for(const [name,angles] of s.pose)b.skeleton.find(j=>j.name===name)?.rotation.set(angles);b.model.update();}
+ for(const b of population){b.collectiveLearning=new Map();b.offerWork=function(name){const l=this.collectiveLearning.get(name)??{verified:0,failed:0,unverified:0,ms:0,attempts:0};return {id:this.id,available:this.status!=='working',claims:claims.get(this.id)??0,reliability:(l.verified+1)/(l.verified+l.failed+2),experience:l.verified,work:this.completed+l.attempts};};}
+ const ready=(async()=>{try{if(!globalThis.indexedDB)throw Error('IndexedDB not available');db=await new Promise((resolve,reject)=>{const q=indexedDB.open('nanobots-operating-environment',1);q.onupgradeneeded=()=>{for(const name of ['bots','records','meta'])if(!q.result.objectStoreNames.contains(name))q.result.createObjectStore(name,{keyPath:name==='bots'?'id':'key'});};q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);q.onblocked=()=>reject(Error('Database upgrade blocked'));});const [saved,records,meta]=await Promise.all([tx('bots','readonly',s=>s.getAll()),tx('records','readonly',s=>s.getAll()),tx('meta','readonly',s=>s.get('collective'))]);for(const s of saved)restore(s);for(const r of records)journal.push(r.value);journal.sort((a,b)=>a.time.localeCompare(b.time));for(const [k,v] of meta?.lessons??[])lessons.set(k,v);for(const [k,v] of meta?.workflows??[])workflows.set(k,v);if(meta?.shared)nanobotRuntime.restoreShared(meta.shared);storage='ready';return {storage,restoredBots:saved.length,records:journal.length};}catch(e){reportStorage(e);return {storage};}})();
+ function event(kind,data){let recorded;try{recorded=clone(data);}catch(e){recorded={serialized:formatResult(data),serializationError:String(e)};}const entry={key:serial(),time:stamp(),kind,data:recorded};journal.push(entry);writes=writes.then(async()=>{await ready;if(db)await tx('records','readwrite',s=>s.put({key:entry.key,value:entry}));}).catch(reportStorage);return entry;}
+ function learn(b,name,status,ms,detail){const l=b.collectiveLearning.get(name)??{verified:0,failed:0,unverified:0,ms:0,attempts:0};l.attempts++;l.ms+=ms;if(status==='verified')l.verified++;else if(status==='failed'||status==='mismatch')l.failed++;else l.unverified++;b.collectiveLearning.set(name,l);mark([b.id]);const g=lessons.get(name)??{verified:0,failed:0,unverified:0,attempts:0};g.attempts++;if(status==='verified')g.verified++;else if(status==='failed'||status==='mismatch')g.failed++;else g.unverified++;g.last={bot:b.id,status,detail,time:stamp()};lessons.set(name,g);}
+ function elect(candidates,name,excluded=new Set()){const bids=candidates.filter(b=>!excluded.has(b.id)).map(b=>b.offerWork(name));bids.sort((a,b)=>a.claims-b.claims||Number(b.available)-Number(a.available)||b.reliability-a.reliability||a.work-b.work||Number(a.id)-Number(b.id));return {winner:bids[0]?.id,bids:bids.length,offer:bids[0]??null};}
+ function claim(id){claims.set(id,(claims.get(id)??0)+1);return ()=>{const n=claims.get(id)-1;if(n)claims.set(id,n);else claims.delete(id);};}
+ function mark(ids){for(const id of ids)dirty.set(String(id).padStart(2,'0'),++dirtyRevision);}
+ function save(all=false){const task=saves.then(async()=>{await ready;await writes;if(!db)return {storage,saved:0};try{const ids=all?population.map(b=>b.id):[...dirty.keys()],versions=new Map(ids.map(id=>[id,dirty.get(id)])),snapshots=ids.map(id=>clone(snapshot(nanobotRuntime.get(id)))),meta={key:'collective',lessons:clone([...lessons]),workflows:clone([...workflows]),shared:nanobotRuntime.exportShared()};await tx('bots','readwrite',store=>{for(const b of snapshots)store.put(b);});await tx('meta','readwrite',store=>store.put(meta));for(const id of ids)if(dirty.get(id)===versions.get(id))dirty.delete(id);return {storage,saved:ids.length,records:journal.length};}catch(e){reportStorage(e);return {storage,saved:0};}});saves=task.catch(reportStorage);return task;}
+
+ const repeatable=new Set(['logic.evaluate','data.statistics','data.search','graph.path','reason.plan','bot.inspect','knowledge.read','memory.read','state.read','shared.read','language.understand']);
+ function safeRepeat(b,name){return repeatable.has(name)&&!b.cognition.tools.has(name)&&!nanobotRuntime.isCustomOperation(name);}
+ async function repair({bot,name,input,error,verification,attempted,auto,candidates,job}){const policy=recovery.get(name);if(job.cancelled)return null;if(policy){const next=await policy({bot,input:clone(input),error,verification,attempted:[...attempted],objective:job.objective});if(!next||next.retry!==true)return null;const target=next.bot??bot.id;if(!auto&&String(target).padStart(2,'0')!==bot.id)throw Error('Recovery must preserve explicitly requested identity');return {bot:nanobotRuntime.get(target),input:Object.hasOwn(next,'input')?next.input:input,method:next.reason??'registered recovery',revision:next.revision??next.reason??'repaired'};}if(error&&/^(TypeError|RangeError):/.test(error))return null;if(auto&&safeRepeat(bot,name)&&!['memory.read','state.read','knowledge.read','language.understand','logic.evaluate'].includes(name)){const next=elect(candidates.filter(b=>safeRepeat(b,name)),name,new Set(attempted)).winner;if(next)return {bot:nanobotRuntime.get(next),input,method:'peer failover after failed verification',revision:null};}return null;}
+ function register(name,objective,options={}){if(!String(name).trim()||!String(objective).trim())throw Error('Workflow name and objective required');const w={name:String(name),objective:typeof objective==='string'?objective:JSON.stringify(objective),options:clone(options)};workflows.set(w.name,w);event('workflow-registered',w);void save();return w;}
+ async function run(name){await ready;const w=workflows.get(name);if(!w)throw Error('Unknown workflow '+name);return autonomyRuntime.run(w.objective,{...w.options,workflow:w.name});}
+ async function repeat(name,interval){await ready;if(!workflows.has(name))throw Error('Unknown workflow '+name);if(!Number.isFinite(interval)||interval<0)throw Error('Supply a nonnegative interval in milliseconds');if(active.has(name))return {name,status:'already running'};const state={stopped:false,interval,cycles:0,job:null};active.set(name,state);event('workflow-started',{name,interval});void (async()=>{try{while(!state.stopped){const result=await run(name);state.cycles++;state.job=result.id;event('workflow-cycle',{name,cycle:state.cycles,status:result.status,id:result.id});await save();if(state.stopped||result.status!=='verified'){state.reason=result.status;break;}await new Promise(resolve=>{state.wake=resolve;state.timer=setTimeout(resolve,interval);});}}catch(e){state.reason=String(e);event('workflow-error',{name,error:String(e)});}finally{active.delete(name);event('workflow-stopped',{name,cycles:state.cycles,reason:state.reason??'owner stop'});await save();}})();return {name,status:'running',interval};}
+ function stop(name){const s=active.get(name);if(!s)return false;s.stopped=true;clearTimeout(s.timer);s.wake?.();autonomyRuntime.stopWorkflow(name);return true;}
+ return {ready,event,learn,elect,claim,mark,save,repair,safeRepeat,registerRecovery(name,fn){if(typeof fn!=='function')throw Error('Recovery must be a function');recovery.set(name,fn);return name;},register,run,repeat,stop,has:name=>workflows.has(name),history:()=>journal.slice(),status:()=>({storage,records:journal.length,lessons:Object.fromEntries(lessons),workflows:[...workflows.values()],running:[...active].map(([name,s])=>({name,cycles:s.cycles,interval:s.interval})),claims:claims.size}),dirty};
+})();
+window.nanobotCollective=collectiveRuntime;
+
+const autonomyRuntime=(()=>{
+ const jobs=new Map(),verifiers=new Map();let serial=0;
+ const all=()=>nanobotRuntime.bots;
+ const equal=(a,b)=>nanobotRuntime.classes.Logic.equal(a,b);
+ const clone=x=>structuredClone(x);
+ const operation=p=>p.kind==='operation'?p.operation:p.tool;
+ const isTool=p=>p.kind==='tool'||p.kind==='operation';
+ const hasTool=(b,name)=>b.cognition.tools.has(name)||nanobotRuntime.status().operations.includes(name);
+ function resolveTargets(p){
+   if(p.kind==='status'||p.kind==='control')return [];
+   const target=p.targets??'auto';
+   if(target==='auto'){
+     if(p.kind==='formation'||p.kind==='audit')return all().map(b=>b.id);
+     const candidates=isTool(p)?all().filter(b=>hasTool(b,operation(p))):all();
+     if(!candidates.length)throw Error('No Nanobot has the required operation: '+operation(p));
+     const election=collectiveRuntime.elect(candidates,operation(p)??p.kind);
+     return [election.winner];
+   }
+   const list=Array.isArray(target)?[...new Set(target.map(id=>nanobotRuntime.get(id).id))]:parseIds(target);
+   if(isTool(p))for(const id of list)if(!hasTool(nanobotRuntime.get(id),operation(p)))throw Error('Bot '+id+' lacks '+operation(p));
+   return list;
+ }
+ function normalizeText(raw){
+   let t=raw.trim().replace(/^(?:please\s+|i want you to\s+|i need you to\s+)/i,'');
+   t=t.replace(/^(?:have|let|ask|tell)\s+(?:the\s+|my\s+)?(?:nanobots|bots|swarm)\s+(?:work together to\s+|to\s+)?/i,'');
+   t=t.replace(/^(?:the\s+|my\s+)?(?:nanobots|swarm)\s*[:,]\s*/i,'');
+   return t.replace(/\s+and verify (?:the results?|it|your work)[.!?]?$/i,'').replace(/[.!?]$/,'').trim();
+ }
+ function localCommand(raw,defaultTarget){
+   let t=normalizeText(raw),target=defaultTarget,m;
+   if((m=/^(?:all|each|every)\s+(?:of the\s+)?(?:nanobots?|bots?)\s+(.*)$/i.exec(t))){target='all';t=m[1].replace(/^to\s+/i,'');}
+   if((m=/^(?:calculate|compute)\s+(?:its|their|your|each bot'?s)\s+(?:own\s+)?id\s*(\+|-|\*|\/|plus|minus|times|divided by)\s*(-?\d+(?:\.\d+)?)$/i.exec(t))){return chatTool('logic.evaluate',{op:({'+':'add',plus:'add','-':'sub',minus:'sub','*':'mul',times:'mul','/':'div','divided by':'div'})[m[1].toLowerCase()],args:[{$bot:'number'},Number(m[2])]},target==='auto'?'all':target);}
+   if(/^(?:audit|verify|enumerate|inventory|inspect|check)\s+(?:all\s+|the\s+)?(?:10,?000\s+)?(?:nanobots|bots|swarm|environment|operating environment)$/i.test(t))return {kind:'audit',targets:target};
+   if((m=/^(?:calculate|compute|find|give me)\s+(?:the\s+)?(?:sum|average|mean|median|statistics|range)\s+(?:of|for)\s+(\[.*\]|-?\d+(?:\.\d+)?(?:\s*,\s*-?\d+(?:\.\d+)?)+)$/i.exec(t))){const values=JSON.parse(m[1].startsWith('[')?m[1]:'['+m[1]+']');return chatTool('data.statistics',values,target);}
+   t=t.replace(/^(?:build|make|create|construct)\s+(?=(?:a\s+|an\s+)?(?:car|drone|tank|tracked vehicle)$)/i,'assemble ');
+   const p=convertChat(t,target);
+   if(p.kind==='formation'&&p.targets==='auto')p.targets='all';
+   if(isTool(p)&&!all().some(b=>hasTool(b,operation(p))))return {kind:'message',text:raw,targets:target};
+   return p;
+ }
+ function splitCommands(raw){
+   if(raw.trim().startsWith('{'))return [raw];
+   return raw.split(/\r?\n+|\s*;\s*(?=(?:then\s+)?(?:bot|nanobot|all|each|every|move|assemble|form|separate|calculate|compute|remember|recall|publish|send|audit|verify|inspect|show|run|execute)\b)|\s+(?:and\s+)?then\s+/i).map(s=>s.trim().replace(/^then\s+/i,'').replace(/,\s*$/,'')).filter(Boolean);
+ }
+ function buildSteps(items,target){
+   if(!Array.isArray(items)||!items.length)throw Error('The objective has no executable steps');
+   const steps=items.map((item,i)=>{
+     const obj=typeof item==='string'?{command:item}:item;
+     if(!obj||typeof obj!=='object')throw Error('Invalid plan step');
+     let p;
+     if(obj.command)p=localCommand(String(obj.command),obj.targets??obj.ids??target);
+     else if(obj.kind)p={...obj};
+     else if(obj.tool||obj.operation)p={kind:obj.tool?'tool':'operation',tool:obj.tool,operation:obj.operation,input:obj.input??null,targets:obj.targets??obj.ids??obj.bot??target};
+     else if(obj.action)p={kind:'control',action:obj.action,fields:obj.fields??{}};
+     else throw Error('Step has no operation, tool, action or command');
+     const id=String(obj.id??'step-'+(i+1));
+     const after=obj.after===undefined?(i?[String(items[i-1]?.id??'step-'+i)]:[]):obj.after;
+     if(!Array.isArray(after))throw Error('Step dependencies must be an array');
+     return {...p,id,after:after.map(String),...(Object.hasOwn(obj,'expect')?{expect:obj.expect}:{})};
+   });
+   const names=new Set(steps.map(s=>s.id));if(names.size!==steps.length)throw Error('Duplicate step IDs');
+   const visited=new Set(),visiting=new Set(),map=new Map(steps.map(s=>[s.id,s]));
+   function visit(s){if(visited.has(s.id))return;if(visiting.has(s.id))throw Error('Circular step dependency: '+s.id);visiting.add(s.id);for(const d of s.after){if(!map.has(d))throw Error('Missing dependency '+d);visit(map.get(d));}visiting.delete(s.id);visited.add(s.id);}
+   steps.forEach(visit);return steps;
+ }
+ function checkPlan(steps){
+   for(const p of steps){
+     if(p.kind==='message')continue;
+     if(!['tool','operation','formation','control','status','tools','audit'].includes(p.kind))throw Error('Unknown plan kind '+p.kind);
+     if(p.kind==='control'&&(!Object.hasOwn(actions,p.action)||p.action.startsWith('chat')||p.action.startsWith('autonomy')))throw Error('Unknown or recursive control '+p.action);
+     if(p.kind==='formation'&&!formationRuntime.forms().includes(p.name))throw Error('Unknown formation '+p.name);
+     if(p.targets==='auto'||p.targets===undefined){if(isTool(p)&&!all().some(b=>hasTool(b,operation(p))))throw Error('No Nanobot has '+operation(p));}else resolveTargets(p);
+   }
+   return steps;
+ }
+ function adapterBot(name){return all().find(b=>b.cognition.adapters.has(name));}
+ async function plan(raw,options={}){
+   const text=String(raw).trim();if(!text)throw Error('Enter an objective');
+   const target=options.targets??(val('ChatTarget').trim()||'auto'),adapter=options.adapter??val('ChatAdapter').trim();
+   let supplied;
+   if(text.startsWith('{')){supplied=JSON.parse(text);if(supplied.steps){const steps=checkPlan(buildSteps(supplied.steps,target));return {objective:text,source:'structured plan',steps,adapter};}if(supplied.goal!==undefined&&Array.isArray(supplied.actions)){const found=nanobotRuntime.classes.Planner.plan(supplied);if(!found.found)return {objective:text,source:'symbolic planner',steps:[],blocked:found.reason,adapter};return {objective:text,source:'symbolic planner',steps:checkPlan(buildSteps(found.steps.map(s=>({tool:s.tool,input:s.input})),target)),adapter};}}
+   const commands=splitCommands(text);let steps=buildSteps(commands,target);
+   if(!steps.some(s=>s.kind==='message'))return {objective:text,source:'local goal decomposition',steps:checkPlan(steps),adapter};
+   if(adapter){
+     const planner=adapterBot(adapter);if(!planner)return {objective:text,source:'adapter',steps:[],blocked:'No registered Nanobot intelligence adapter named '+adapter,adapter};
+     const rawPlan=await planner.cognition.ask(adapter,{mode:'autonomous-plan',objective:text,target,population:all().length,forms:formationRuntime.forms(),operations:nanobotRuntime.status().operations,tools:planner.cognition.listTools(),controls:Object.keys(actions).filter(n=>!n.startsWith('chat')&&!n.startsWith('autonomy')),instruction:'Return a JSON object with steps. Each step has id, tool or operation or command, input, targets (auto, all, or IDs), and after (dependency IDs). Use only existing capabilities and the owner objective. Do not claim unavailable actions were executed. For unsupported objectives return blocked with the missing capability.'});
+     const result=typeof rawPlan==='string'?JSON.parse(rawPlan.trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'')):rawPlan;
+     if(result?.blocked)return {objective:text,source:'adapter '+adapter,steps:[],blocked:String(result.blocked),adapter};
+     steps=checkPlan(buildSteps(result?.steps,target));
+     if(!steps.some(s=>s.kind==='message'))return {objective:text,source:'adapter '+adapter,planner:planner.id,steps,adapter};
+   }
+   // Existing registered decision rules are also executable knowledge, not just text matches.
+   for(let i=0;i<steps.length;i++)if(steps[i].kind==='message'){
+     const s=steps[i],candidateIds=s.targets==='auto'?all().filter(b=>b.intelligence.rules.size).map(b=>b.id):resolveTargets(s);
+     const matches=candidateIds.filter(id=>nanobotRuntime.get(id).intelligence.decide(s.text));
+     if(matches.length)steps[i]={...s,kind:'tool',tool:'intelligence.act',input:s.text,targets:s.targets==='auto'?[matches[0]]:matches};
+     else return {objective:text,source:'local capability discovery',steps:[],blocked:'No executable plan for: '+s.text+'. A matching tool, reasoning rule, or connected planning adapter is needed.',adapter};
+   }
+   return {objective:text,source:'registered reasoning rules',steps:checkPlan(steps),adapter};
+ }
+ function materialize(v,botId,records){
+   if(Array.isArray(v))return v.map(x=>materialize(x,botId,records));
+   if(v&&typeof v==='object'){
+     if(Object.keys(v).length===1&&Object.hasOwn(v,'$bot')){if(v.$bot==='id')return botId;if(v.$bot==='number')return Number(botId);throw Error('Unknown bot reference');}
+     if(Object.keys(v).length===1&&typeof v.$ref==='string'){
+       const [id,...path]=v.$ref.split('.');if(!records.has(id))throw Error('Missing completed step reference '+id);let value=records.get(id).result;
+       for(const k of path){if(value==null||!Object.hasOwn(Object(value),k))throw Error('Unresolved reference '+v.$ref);value=value[k];}return clone(value);
+     }
+     return Object.fromEntries(Object.entries(v).map(([k,x])=>[k,materialize(x,botId,records)]));
+   }
+   return v;
+ }
+ function arithmetic(expr){
+   if(typeof expr==='number'||typeof expr==='boolean'||typeof expr==='string'||expr===null)return {known:true,value:expr};
+   if(!expr||typeof expr!=='object')return {known:false};if(Object.hasOwn(expr,'literal'))return {known:true,value:expr.literal};
+   if(!Array.isArray(expr.args))return {known:false};const args=expr.args.map(arithmetic);if(args.some(x=>!x.known))return {known:false};const a=args.map(x=>x.value);
+   const f={add:()=>a.reduce((x,y)=>x+y,0),sub:()=>a[0]-a[1],mul:()=>a.reduce((x,y)=>x*y,1),div:()=>a[0]/a[1],mod:()=>a[0]%a[1],pow:()=>a[0]**a[1],abs:()=>Math.abs(a[0]),min:()=>Math.min(...a),max:()=>Math.max(...a)};
+   return Object.hasOwn(f,expr.op)?{known:true,value:f[expr.op]()}:{known:false};
+ }
+ function check(ok,method){return {status:ok?'verified':'mismatch',method};}
+ async function verifyBot(b,name,input,result,expected,hasExpected){
+   if(verifiers.has(name))return check(Boolean(await verifiers.get(name)({bot:b,input,result})), 'registered independent verifier');
+   if(name==='logic.evaluate'){const x=arithmetic(input?.expression??input);if(x.known)return check(equal(x.value,result),'separate arithmetic evaluator');}
+   if(name==='memory.write'||name==='memory.read')return check(equal(b.memory[input.key],name.endsWith('write')?input.value:result)&&equal(b.memory[input.key],result),'individual memory readback');
+   if(name==='state.write'||name==='state.read')return check(equal(b.state[input.key],name.endsWith('write')?input.value:result)&&equal(b.state[input.key],result),'individual state readback');
+   if(name==='shared.publish'||name==='shared.read')return check(equal(nanobotRuntime.knowledge(input.key),name.endsWith('publish')?input.value:result)&&equal(nanobotRuntime.knowledge(input.key),result),'shared store readback');
+   if(name==='body.move')return check(equal([b.wx,b.wy,b.wz],input),'model coordinate readback');
+   if(name==='body.rotate'||name==='body.pose'){const rotation=name==='body.rotate'?b.model.rotation:b.skeleton.find(j=>j.name===input.joint)?.rotation;return check(!!rotation&&equal(Array.from(rotation),Array.from(new Float32Array(name==='body.rotate'?input:input.angles))),'skeletal/model rotation readback');}
+   if(name==='intelligence.goal')return check(equal(b.intelligence.goal,input),'individual goal readback');
+   if(name==='intelligence.observe')return check(equal(b.intelligence.observations.get(input.key),input.value),'observation readback');
+   if(name==='communication.send'){const r=nanobotRuntime.get(input.to);return check(r.inbox.some(m=>m.id===result&&m.from===b.id&&equal(m.body,input.body)),'recipient inbox readback');}
+   if(name==='knowledge.assert'){const f=b.cognition.knowledge.facts.get(String(input.key));return check(!!f&&equal(f.value,input.value),'fact readback');}
+   if(name==='language.teach')return check(equal(b.cognition.concepts.get(String(input.term).toLowerCase()),input.definition),'concept readback');
+   if(name==='data.statistics'&&Array.isArray(input)&&input.length){const sum=input.reduce((x,y)=>x+y,0),sorted=input.slice().sort((a,b)=>a-b),mid=Math.floor(input.length/2),mean=sum/input.length;const variance=input.reduce((n,x)=>n+(x-mean)**2,0)/input.length;return check(result.count===input.length&&result.sum===sum&&result.mean===mean&&result.min===sorted[0]&&result.max===sorted.at(-1)&&result.median===(input.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2)&&result.variance===variance,'independent statistical calculation');}
+   if(hasExpected)return check(equal(expected,result),'owner/planner supplied expected output');
+   return {status:'unverified',method:'execution receipt; no independent result checker registered'};
+ }
+ async function executeVerified(b,p,job,records,inputOverride){
+   const name=operation(p),initial=b.id,auto=(p.targets??'auto')==='auto',attempts=[],seen=new Set();let input=inputOverride===undefined?materialize(p.input,b.id,records):inputOverride;
+   let revision=null;
+   while(!job.cancelled){
+     const signature=JSON.stringify([b.id,input,revision]);if(seen.has(signature))break;seen.add(signature);
+     const release=collectiveRuntime.claim(b.id),started=performance.now();let result,verification,error=null;
+     try{b.intelligence.observe('autonomy.'+job.id+'.'+p.id,{objective:job.objective,operation:name});result=b.cognition.tools.has(name)?await b.cognition.invoke(name,input):(await nanobotRuntime.dispatch(b.id,name,input)).result;verification=await verifyBot(b,name,input,result,materialize(p.expect,b.id,records),Object.hasOwn(p,'expect'));}catch(e){error=String(e);verification={status:'failed',method:error};}finally{release();}
+     const attempt={id:b.id,verification,error,ms:performance.now()-started};attempts.push(attempt);collectiveRuntime.learn(b,name,verification.status,attempt.ms,verification.method);b.intelligence.experience.push({objective:job.objective,job:job.id,step:p.id,operation:name,verification:verification.status,time:Date.now()});
+     if(name==='communication.send'&&input?.to)collectiveRuntime.mark([nanobotRuntime.get(input.to).id]);
+     if(!['failed','mismatch'].includes(verification.status))return {id:b.id,requested:initial,status:'fulfilled',result,verification,attempts};
+     collectiveRuntime.event('fault',{job:job.id,step:p.id,operation:name,bot:b.id,verification,error});
+     let next;try{next=await collectiveRuntime.repair({bot:b,name,input,error,verification,attempted:attempts.map(a=>a.id),auto,candidates:auto?all().filter(x=>hasTool(x,name)):[b],job});}catch(e){collectiveRuntime.event('repair-error',{job:job.id,step:p.id,error:String(e)});next=null;}
+     if(!next)return {id:b.id,requested:initial,status:'rejected',result,error:error??verification.method,verification,attempts};
+     if(seen.has(JSON.stringify([next.bot.id,next.input,next.revision])))break;
+     collectiveRuntime.event('repair',{job:job.id,step:p.id,operation:name,from:b.id,to:next.bot.id,method:next.method});b=next.bot;input=next.input;revision=next.revision;
+   }
+   return {id:b.id,requested:initial,status:'rejected',error:job.cancelled?'owner stopped':'Recovery exhausted without a new strategy',verification:{status:'failed',method:'no remaining distinct repair strategy'},attempts};
+ }
+ async function splitStatistics(p,job,records,values){
+   const candidates=all().filter(b=>collectiveRuntime.safeRepeat(b,'data.statistics')&&hasTool(b,'data.statistics'));
+   if(candidates.length<2||values.length<2||!values.every(Number.isFinite))return null;
+   // Each available peer offers a bid; a shared claim protocol allocates disjoint slices.
+   const count=Math.min(values.length,candidates.length), ranked=candidates.map(b=>b.offerWork('data.statistics')).sort((a,b)=>a.claims-b.claims||Number(b.available)-Number(a.available)||b.reliability-a.reliability||a.work-b.work||Number(a.id)-Number(b.id));
+   const parts=Array.from({length:count},(_,i)=>({bot:nanobotRuntime.get(ranked[i].id),values:values.slice(Math.floor(i*values.length/count),Math.floor((i+1)*values.length/count))}));
+   // Reserve each winner before dispatch so other objectives can see the work claims.
+   const releases=parts.map(x=>collectiveRuntime.claim(x.bot.id));let receipts;try{receipts=await Promise.all(parts.map(({bot,values})=>executeVerified(bot,{...p,input:values,targets:'auto'},job,records,values)));}finally{releases.forEach(f=>f());}
+   const bad=receipts.filter(r=>r.status!=='fulfilled'||r.verification.status!=='verified');if(bad.length)return {id:p.id,kind:p.kind,targets:parts.map(x=>x.bot.id),result:{partitions:receipts},verification:{status:'failed',method:'partition verification failed',failed:bad.length}};
+   const partials=receipts.map(r=>r.result),n=partials.reduce((a,r)=>a+r.count,0),sum=partials.reduce((a,r)=>a+r.sum,0),mean=sum/n,variance=partials.reduce((a,r)=>a+r.count*(r.variance+(r.mean-mean)**2),0)/n,sorted=parts.flatMap(x=>x.values).sort((a,b)=>a-b),mid=Math.floor(n/2);
+   const result={count:n,sum,mean,variance,min:Math.min(...partials.map(x=>x.min)),max:Math.max(...partials.map(x=>x.max)),median:n%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2};
+   const independent=nanobotRuntime.classes.Data.statistics(values),same=Object.keys(result).every(k=>Math.abs(result[k]-independent[k])<=Number.EPSILON*Math.max(1,Math.abs(result[k]),Math.abs(independent[k]))*Math.max(1,values.length));
+   const workerIds=receipts.map(r=>r.id);nanobotRuntime.get(workerIds[0]).publish('collective.'+job.id+'.'+p.id,result);collectiveRuntime.event('work-combined',{job:job.id,step:p.id,items:values.length,workers:workerIds,result,verified:same});
+   return {id:p.id,kind:p.kind,targets:workerIds,result:{targets:workerIds.length,fulfilled:workerIds.length,rejected:0,verified:workerIds.length,mismatches:0,results:[{id:workerIds[0],status:'fulfilled',result,verification:check(same,'combined independent partitions')}],combined:result,partitions:receipts},verification:check(same,'disjoint worker partitions independently checked against original data')};
+ }
+ async function runStep(p,job,records){
+   const ids=resolveTargets(p);let result,verification;
+   liveLog('Assign '+p.id,{kind:p.kind,operation:operation(p)??p.name??p.action,targets:ids,selection:p.targets??'auto'});
+   if(p.kind==='audit'){
+     const receipts=await Promise.allSettled(ids.map(id=>nanobotRuntime.dispatch(id,'bot.inspect',null)));
+     const reports=receipts.map((r,i)=>r.status==='fulfilled'?{id:ids[i],identity:r.value.result.id,joints:r.value.result.joints}:{id:ids[i],error:String(r.reason)});
+     const selectedBots=ids.map(id=>nanobotRuntime.get(id));
+     const unique={ids:new Set(selectedBots.map(b=>b.id)).size,models:new Set(selectedBots.map(b=>b.model)).size,skeletons:new Set(selectedBots.map(b=>b.skeleton)).size,intelligence:new Set(selectedBots.map(b=>b.intelligence)).size,cognition:new Set(selectedBots.map(b=>b.cognition)).size};
+     const ok=reports.every(r=>!r.error&&r.id===r.identity&&r.joints===nanobotRuntime.get(r.id).skeleton.length)&&Object.values(unique).every(n=>n===ids.length);
+     result={population:ids.length,unique,joints:selectedBots.reduce((n,b)=>n+b.skeleton.length,0),reports};verification=check(ok,'individual inspection receipts compared with independent identity and object inventory');
+   }else if(p.kind==='formation'){
+     const id=formationRuntime.assemble(p.name,ids);refreshGroups();set('Group',id);render();
+     const group=formationRuntime.groups().find(g=>g.id===id),coords=ids.map(i=>{const b=nanobotRuntime.get(i);return [b.wx,b.wy,b.wz]});
+     verification=check(!!group&&equal(group.ids,ids)&&coords.every(x=>x.every(Number.isFinite))&&new Set(coords.map(x=>x.join(','))).size===ids.length&&ids.every(i=>{const b=nanobotRuntime.get(i);return b.state.formation?.id===id&&equal(b.state.formation.target,[b.wx,b.wy,b.wz]);}),'formation membership and actual model positions');result={formation:id,name:p.name,bots:ids.length};
+   }else if(isTool(p)){
+     const name=operation(p);
+     if(name==='data.statistics'&&(p.targets??'auto')==='auto'&&Array.isArray(p.input)){const combined=await splitStatistics(p,job,records,p.input);if(combined)return combined;}
+     const reservations=ids.map(id=>collectiveRuntime.claim(id));let results;
+     try{const outcomes=await Promise.allSettled(ids.map(id=>executeVerified(nanobotRuntime.get(id),p,job,records)));results=outcomes.map((r,i)=>r.status==='fulfilled'?r.value:{id:ids[i],status:'rejected',error:String(r.reason),verification:{status:'failed',method:String(r.reason)}});}finally{reservations.forEach(f=>f());}
+     const failed=results.filter(r=>r.status==='rejected').length,mismatches=results.filter(r=>r.verification?.status==='mismatch').length,verified=results.filter(r=>r.verification?.status==='verified').length;
+     result={targets:ids.length,fulfilled:ids.length-failed,rejected:failed,verified,mismatches,results};
+     verification={status:failed?'failed':mismatches?'mismatch':verified===ids.length?'verified':'unverified',method:'per-bot execution receipts and available independent checks',verified,mismatches,failed};render();readBot();
+   }else{
+     result=await executeChat({...p,targets:ids.length?ids:p.targets});
+     if(p.kind==='status')verification=check(result.population===all().length,'live population inventory');
+     else if(p.kind==='control'&&p.action==='separateAll')verification=check(formationRuntime.groups().length===0&&all().every(b=>!b.state.formation),'formation membership cleared');
+     else if(p.kind==='control'&&['botSelect','botFocus'].includes(p.action))verification=check(selected?.id===nanobotRuntime.get(p.fields.BotId).id,'selected model identity');
+     else if(Object.hasOwn(p,'expect'))verification=check(equal(result,p.expect),'expected output');
+     else verification={status:'unverified',method:'control or discovery receipt; no independent checker registered'};
+   }
+   return {id:p.id,kind:p.kind,targets:ids,result,verification};
+ }
+ async function run(raw,options={}){
+   await collectiveRuntime.ready;
+   const id='objective-'+Date.now()+'-'+(++serial),job={id,objective:String(raw),workflow:options.workflow??null,status:'planning',created:new Date().toISOString(),steps:[],cancelled:false};jobs.set(id,job);
+   const report=()=>({id,objective:job.objective,source:job.source,status:job.status,reason:job.reason??null,steps:job.steps,started:job.created,finished:job.finished??null,workflow:job.workflow});
+   const finish=async()=>{job.finished=new Date().toISOString();const coordinator=job.coordinator?nanobotRuntime.get(job.coordinator):null;if(coordinator)coordinator.publish('autonomy.'+id,{objective:job.objective,status:job.status,reason:job.reason??null,steps:job.steps.map(s=>({id:s.id,verification:s.verification,targets:s.targets.length}))});const result=report();collectiveRuntime.event('objective-finished',result);result.persistence=await collectiveRuntime.save();return result;};
+   collectiveRuntime.event('objective-started',{id,objective:job.objective,workflow:job.workflow});
+   try{
+     const planned=await plan(raw,options);job.source=planned.source;job.plan=planned.steps;C('ChatPlan').textContent=formatResult(planned);liveLog('Autonomous plan',planned);collectiveRuntime.event('plan',{id,plan:planned});
+     if(planned.blocked){job.status='blocked';job.reason=planned.blocked;return await finish();}
+     job.coordinator=planned.planner??resolveTargets({kind:'tools',targets:'auto'})[0];job.status='executing';
+     const pending=new Map(planned.steps.map(p=>[p.id,p])),records=new Map();
+     async function executeStep(p){let record;try{record=await runStep(p,job,records);}catch(e){record={id:p.id,kind:p.kind,targets:[],result:null,verification:{status:'failed',method:String(e)}};collectiveRuntime.event('step-error',{job:id,step:p.id,error:String(e)});}collectiveRuntime.mark(record.targets);records.set(p.id,record);job.steps.push(record);const worker=record.targets[0];if(worker&&worker!==job.coordinator){nanobotRuntime.get(worker).send(job.coordinator,{job:id,step:p.id,verification:record.verification.status});collectiveRuntime.mark([job.coordinator]);}liveLog('Step '+p.id,{verification:record.verification,workers:record.targets.length});collectiveRuntime.event('step-result',{job:id,step:p.id,targets:record.targets,verification:record.verification});return record;}
+     while(pending.size&&!job.cancelled){
+       const ready=[...pending.values()].filter(p=>p.after.every(d=>records.has(d)));if(!ready.length)throw Error('Unresolved dependencies');
+       const valid=[];for(const p of ready){pending.delete(p.id);if(p.after.some(d=>['failed','mismatch','blocked'].includes(records.get(d).verification.status))){const r={id:p.id,kind:p.kind,targets:[],result:null,verification:{status:'blocked',method:'dependency did not complete successfully'}};records.set(p.id,r);job.steps.push(r);collectiveRuntime.event('dependency-blocked',{job:id,step:p.id});}else valid.push(p);}
+       // Independent read-only computations can run simultaneously. Mutating/control steps preserve their existing order.
+       const parallel=valid.filter(p=>isTool(p)&&['logic.evaluate','data.statistics','data.search','graph.path','reason.plan','bot.inspect'].includes(operation(p))&&resolveTargets(p).every(id=>collectiveRuntime.safeRepeat(nanobotRuntime.get(id),operation(p))));
+       const concurrent=new Set(parallel.map(p=>p.id));if(parallel.length)await Promise.all(parallel.map(executeStep));
+       for(const p of valid){if(job.cancelled)break;if(!concurrent.has(p.id))await executeStep(p);}
+       await collectiveRuntime.save();
+     }
+     job.status=job.cancelled?'stopped':job.steps.some(s=>['failed','mismatch','blocked'].includes(s.verification.status))?'unresolved':job.steps.every(s=>s.verification.status==='verified')?'verified':'executed-unverified';if(job.status==='unresolved')job.reason='One or more steps could not be verified or recovered; independent work continued.';return await finish();
+   }catch(e){job.status='unresolved';job.reason=String(e);return await finish();}
+ }
+ const stopJob=j=>{if(j&&['planning','executing'].includes(j.status)){j.cancelled=true;return 1;}return 0;};
+ return Object.freeze({plan,run,stop(id){return (id?[jobs.get(id)]:[...jobs.values()]).reduce((n,j)=>n+stopJob(j),0);},stopWorkflow(name){return [...jobs.values()].filter(j=>j.workflow===name).reduce((n,j)=>n+stopJob(j),0);},status(){return [...jobs.values()].map(j=>({id:j.id,objective:j.objective,status:j.status,steps:j.steps.length,reason:j.reason??null}));},get:id=>jobs.get(id),registerVerifier(name,fn){if(typeof fn!=='function')throw TypeError('Verifier must be callable');verifiers.set(name,fn);return name;}});
+
+})();
+window.nanobotAutonomy=autonomyRuntime;
+
+function hostCommand(host,flag=''){
+ const filename='Nanobots_Ecosystem_Simulation.html';
+ const suffix=flag?' '+flag:'';
+ if(host==='puppeteer')return `node -e "const s=require('node:fs').readFileSync(process.argv[1],'utf8'),q=String.fromCharCode(34),a=String.fromCharCode(60);eval(s.split(a+'script id='+q+'puppeteer-host'+q+' type='+q+'text/plain'+q+'>')[1].split(a+'/script>')[0])" -- "${filename}"${suffix}`;
+ const hostId=host==='playwright'?'playwright-host':'native-browser-host';
+ return `python -c "import sys;from pathlib import Path;s=Path(sys.argv[1]).read_text(encoding='utf-8');exec(s.split(chr(60)+'script id='+chr(34)+'${hostId}'+chr(34)+' type='+chr(34)+'text/plain'+chr(34)+'>',1)[1].split(chr(60)+'/script>',1)[0])" "${filename}"${suffix}`;
+}
+function runtimeAudit(){
+ const buttons=[...panel.querySelectorAll('button[data-ctl]')].map(b=>b.dataset.ctl), registered=Object.keys(actions), bots=nanobotRuntime.bots;
+ const scripts=[...document.scripts].map(el=>({id:el.id||'browser-runtime',type:el.type||'application/javascript',embedded:!el.src,characters:el.textContent.length}));
+ const bad=buttons.filter(n=>typeof actions[n]!=='function'),dead=registered.filter(n=>!buttons.includes(n));
+ return {environment:environmentStatus(),controls:{buttons:buttons.length,unique:new Set(buttons).size,registered:registered.length,missing:bad,unbound:dead},nanobots:{count:bots.length,uniqueIds:new Set(bots.map(b=>b.id)).size,models:new Set(bots.map(b=>b.model)).size,skeletons:new Set(bots.map(b=>b.skeleton)).size,cognition:new Set(bots.map(b=>b.cognition)).size,joints:bots.reduce((n,b)=>n+b.skeleton.length,0)},runtime:nanobotRuntime.status(),scripts,hosts:{playwrightConnected:typeof window.playwrightOpenAccount==='function',puppeteerConnected:typeof window.puppeteerOpenAccount==='function',nativeConnected:!!nativeBrowser,setupRequiresLocalInterpreter:true},browser:{javascript:true,webAssembly:typeof WebAssembly==='object',workers:typeof Worker==='function',renderer}};
+}
+const actions={
+ chatConvert:async()=>{const plan=await autonomyRuntime.plan(val('ChatInput'));C('ChatPlan').textContent=formatResult(plan);liveLog('Converted objective',plan);return plan},
+ chatSend:async()=>{const text=val('ChatInput');liveLog('Owner',text);await collectiveRuntime.ready;let result;const m=/^run workflow (.+)$/i.exec(text.trim()),r=/^repeat workflow (.+) every (\d+(?:\.\d+)?) (milliseconds|seconds|minutes)$/i.exec(text.trim()),t=/^stop workflow (.+)$/i.exec(text.trim());const reg=/^register workflow ([^:\n]+):\s*([\s\S]+)$/i.exec(text.trim());if(reg){result=collectiveRuntime.register(reg[1].trim(),reg[2]);await collectiveRuntime.save();}else if(m)result=await collectiveRuntime.run(m[1]);else if(r)result=await collectiveRuntime.repeat(r[1],Number(r[2])*({milliseconds:1,seconds:1000,minutes:60000})[r[3].toLowerCase()]);else if(t)result=collectiveRuntime.stop(t[1]);else result=await autonomyRuntime.run(text);liveLog('Objective result',result);return result},
+ workflowRegister:()=>collectiveRuntime.register(key('WorkflowName'),key('WorkflowObjective')),workflowRun:()=>collectiveRuntime.run(key('WorkflowName')),workflowRepeat:()=>{if(!val('WorkflowInterval').trim())throw Error('Enter a repeat interval');return collectiveRuntime.repeat(key('WorkflowName'),num('WorkflowInterval'));},workflowStop:()=>collectiveRuntime.stop(key('WorkflowName')),collectiveStatus:()=>collectiveRuntime.status(),collectiveHistory:()=>collectiveRuntime.history(),collectiveCheckpoint:()=>collectiveRuntime.save(true),
+ autonomyStop:()=>({stopRequests:autonomyRuntime.stop(),note:'Active tool calls finish; no further steps are dispatched.'}),autonomyStatus:()=>autonomyRuntime.status(),
+ chatClear:()=>{liveEntries.length=0;C('ChatLog').textContent='Ready.';C('ChatPlan').textContent='Ready.';return 'Console cleared'},
+ cognitionRun:async()=>{const result=await bot().cognition.invoke(val('CognitionTool'),parse(val('CognitionInput')));render();return result},cognitionList:()=>bot().cognition.listTools(),cognitionInspect:()=>bot().cognition.inspect(),
+ cognitionRegisterTool:()=>{const b=bot(),name=b.cognition.registerTool(key('CognitionName'),userFunction('CognitionDefinition'));readBot(b);set('CognitionTool',name);return name},cognitionRegisterFunction:()=>bot().cognition.registerFunction(key('CognitionName'),userFunction('CognitionDefinition')),cognitionRegisterClass:()=>bot().cognition.registerClass(key('CognitionName'),userFunction('CognitionDefinition')),cognitionRegisterAdapter:()=>bot().cognition.registerAdapter(key('CognitionName'),userFunction('CognitionDefinition')),cognitionInstantiate:()=>{const args=parse(val('CognitionInput'));return bot().cognition.instantiate(key('CognitionName'),...(Array.isArray(args)?args:args===null?[]:[args]))},
+ camera:()=>{Object.assign(view,{yaw:num('Yaw')*rad,pitch:clamp(num('Pitch')*rad,.18,Math.PI/2-.025),zoom:clamp(num('Zoom'),.25,8),x:num('PanX'),y:num('PanY')});render();readCamera();return {...view}},cameraRead:()=>{readCamera();return {...view}},reset:()=>{reset();readCamera();readAccount();return 'View reset'},focus:()=>focusObject(selected),clearSelection:()=>select(null),render:()=>render(),status:()=>window.environmentStatus(),
+ accountSelect:()=>{select(account());readAccount();return account().name},accountOpen:()=>openAccount(account()),accountRead:()=>{const a=account();readAccount();return {id:a.id,name:a.name,url:a.url,rules:a.rules,position:[a.wx,a.wy,a.wz]}},accountApply:()=>{const a=account(),url=new URL(val('AccountUrl'));if(!['http:','https:'].includes(url.protocol))throw Error('Use HTTP or HTTPS');const p=vec('Account');a.url=url.href;a.rules=val('AccountRules').split('\n').filter(s=>s.trim());[a.wx,a.wy,a.wz]=p;select(a);return a.name},accountReset:()=>{const a=account();[a.wx,a.wy,a.wz]=[a.homeX,a.homeY,a.homeZ];readAccount();render();return a.name},
+ botSelect:()=>{const b=bot();readBot(b);select(b);return b.id},botPrev:()=>{set('BotId',Math.max(1,Number(bot().id)-1));return actions.botSelect()},botNext:()=>{set('BotId',Math.min(10000,Number(bot().id)+1));return actions.botSelect()},botMove:()=>{const b=bot();[b.wx,b.wy,b.wz]=vec('Bot');select(b);return [b.wx,b.wy,b.wz]},botFocus:()=>{const b=bot();readBot(b);focusObject(b);return b.id},botRotate:()=>{const b=bot();b.model.setRotation(vec('Rot').map(n=>n*rad));render();return b.id},jointApply:()=>{const b=bot();b.model.setPose(val('Joint'),vec('Joint').map(n=>n*rad));render();return val('Joint')},jointReset:()=>{const b=bot();b.model.setPose(val('Joint'),[0,0,0]);readJoint(b);render();return val('Joint')},poseReset:()=>{const b=bot();b.model.rotation.fill(0);b.skeleton.forEach(j=>j.rotation.fill(0));b.model.update();readBot(b);render();return b.id},botInspect:()=>inspectBot(bot()),
+ goal:()=>{bot().intelligence.setGoal(parse(val('Goal')));return bot().intelligence.goal},observe:()=>{bot().intelligence.observe(key('Key'),parse(val('Value')));return Object.fromEntries(bot().intelligence.observations)},memoryWrite:()=>{bot().memory[key('Key')]=parse(val('Value'));return bot().memory},memoryRead:()=>bot().memory,stateWrite:()=>{bot().state[key('Key')]=parse(val('Value'));return bot().state},stateRead:()=>bot().state,ruleAdd:()=>{bot().intelligence.addRule(key('RuleName'),userFunction('Condition'),userFunction('Action'),num('Weight'));return 'Rule registered'},ruleRemove:()=>bot().intelligence.removeRule(key('RuleName')),decide:()=>bot().intelligence.decide(parse(val('DecisionInput'))),act:()=>bot().intelligence.act(parse(val('DecisionInput'))),learn:()=>bot().intelligence.learn(key('RuleName'),num('Reward')),intelligenceInspect:()=>inspectIntelligence(bot()),
+ send:()=>bot().send(num('Recipient'),parse(val('Message'))),receive:()=>bot().receive(),inbox:()=>bot().inbox,publish:()=>{bot().publish(key('KnowledgeKey'),parse(val('KnowledgeValue')));return 'Published'},knowledgeRead:()=>bot().read(key('KnowledgeKey')),knowledgeGlobal:()=>nanobotRuntime.knowledge(key('KnowledgeKey')),
+ opRegister:()=>{nanobotRuntime.register(key('OpName'),userFunction('Handler'));return nanobotRuntime.status()},opRemove:()=>nanobotRuntime.unregister(key('OpName')),dispatch:()=>nanobotRuntime.dispatch(bot().id,key('OpName'),parse(val('OpInput'))),distribute:async()=>{const list=ids('OpIds'),input=parse(val('OpInput')),inputs=val('InputMode')==='array'?input:list.map(()=>input);const results=await nanobotRuntime.distribute(list,key('OpName'),inputs,val('Concurrency').trim()?num('Concurrency'):undefined);return {total:results.length,fulfilled:results.filter(r=>r.status==='fulfilled').length,rejected:results.filter(r=>r.status==='rejected').length,results}},runtimeStatus:()=>nanobotRuntime.status(),
+ assemble:()=>{const id=formationRuntime.assemble(val('Form'),ids('FormIds'));render();refreshGroups();set('Group',id);return id},separate:()=>{const result=formationRuntime.separate(val('Group'));render();refreshGroups();return result},separateAll:()=>{const groups=formationRuntime.groups();groups.forEach(g=>formationRuntime.separate(g.id));render();refreshGroups();return groups.length},groups:()=>formationRuntime.groups(),registerForm:()=>{const name=formationRuntime.register(key('CustomName'),userFunction('Shape'));refreshGroups();set('Form',name);return name},assemblePoints:()=>{const pts=JSON.parse(val('Positions'));const id=formationRuntime.assemble(key('CustomName'),ids('FormIds'),pts);render();refreshGroups();set('Group',id);return id},
+ hostStatus:()=>({nativeBrowserHost:!!nativeBrowser,playwrightHost:typeof window.playwrightOpenAccount==='function',puppeteerHost:typeof window.puppeteerOpenAccount==='function',normalBrowser:!nativeMode&&typeof window.puppeteerOpenAccount!=='function'&&typeof window.playwrightOpenAccount!=='function',renderer}),playwrightSource:()=>ctl('playwright-host').textContent,puppeteerSource:()=>ctl('puppeteer-host').textContent,nativeSource:()=>ctl('native-browser-host').textContent,
+ playwrightLaunch:()=>hostCommand('playwright'),playwrightSetup:()=>hostCommand('playwright','--install'),playwrightCheck:()=>hostCommand('playwright','--check'),puppeteerLaunch:()=>hostCommand('puppeteer'),nativeLaunch:()=>hostCommand('native'),
+ puppeteerSetup:()=>hostCommand('puppeteer','--install'),nativeSetup:()=>hostCommand('native','--install'),puppeteerCheck:()=>hostCommand('puppeteer','--check'),nativeCheck:()=>hostCommand('native','--check'),runtimeAudit,
+ command:()=>{const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;return new AsyncFunction(key('Command'))();}
+};
+ctl('controlToggle').addEventListener('click',()=>{panel.hidden=!panel.hidden;ctl('controlToggle').setAttribute('aria-expanded',String(!panel.hidden));ctl('controlToggle').textContent=panel.hidden?'Controls ▸':'Controls ▾';});
+choices('Account',scene.objects.map(o=>[o.id,o.name]));readCamera();readAccount();readBot();refreshGroups();
+C('Account').addEventListener('change',()=>readAccount());C('BotId').addEventListener('change',()=>{try{readBot()}catch(e){C('Result').textContent=e.message}});C('Joint').addEventListener('change',()=>readJoint());
+panel.addEventListener('click',async e=>{const b=e.target.closest('button[data-ctl]');if(!b)return;const action=actions[b.dataset.ctl];if(!action){liveLog('Unwired control',b.dataset.ctl);return;}C('Result').textContent='Running…';try{const result=await action();if(['goal','observe','memoryWrite','stateWrite','ruleAdd','ruleRemove','learn','send','receive','publish','cognitionRun','cognitionRegisterTool','cognitionRegisterFunction','cognitionRegisterClass','cognitionRegisterAdapter','dispatch','distribute','botMove','botRotate','jointApply','jointReset','poseReset'].includes(b.dataset.ctl)){collectiveRuntime.mark(b.dataset.ctl==='distribute'?ids('OpIds'):[bot().id,...(b.dataset.ctl==='send'?[String(num('Recipient')).padStart(2,'0')]:[])]);void collectiveRuntime.save();}showResult(result===undefined?'Completed':result);if(!b.dataset.ctl.startsWith('chat'))liveLog(b.dataset.ctl,result===undefined?'Completed':result)}catch(error){C('Result').textContent=String(error);C('Output').textContent=String(error);liveLog('Error: '+b.dataset.ctl,String(error))}});
+surface.addEventListener('pointerup',()=>{if(selected!==controlSelection){controlSelection=selected;if(selected?.type==='nanobot')readBot(selected);else if(selected?.type==='account-icon')readAccount(selected);}readCamera()});
+surface.addEventListener('wheel',()=>readCamera(),{passive:true});
+surface.addEventListener('keydown',()=>{if(selected!==controlSelection){controlSelection=selected;if(selected?.type==='nanobot')readBot(selected);else if(selected?.type==='account-icon')readAccount(selected);}readCamera()});
+ctl('botSelector').addEventListener('submit',()=>{if(selected?.type==='nanobot')readBot(selected)});
+ctl('assembleForm').addEventListener('click',refreshGroups);ctl('releaseForm').addEventListener('click',refreshGroups);
+C('ChatInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();panel.querySelector('[data-ctl=chatSend]').click();}});
+window.addEventListener('error',e=>liveLog('Runtime error',e.message));window.addEventListener('unhandledrejection',e=>liveLog('Runtime rejection',String(e.reason)));
+collectiveRuntime.ready.then(r=>{render();liveLog('Collective persistence',r);});
+const controls=[...panel.querySelectorAll('button[data-ctl]')];const missing=controls.filter(b=>!Object.hasOwn(actions,b.dataset.ctl));if(missing.length)liveLog('Control audit',missing.map(b=>b.dataset.ctl));
+
+</script>
+<script id="native-browser-host" type="text/plain">
+# BEGIN_NATIVE_HOST
+import sys, json, importlib.util, subprocess, venv
+from pathlib import Path
+html_path=Path(sys.argv[1]).resolve()
+flags=set(sys.argv[2:])
+venv_path=Path.home()/'.digital-environment'/'python-runtime'
+venv_python=venv_path/('Scripts/python.exe' if sys.platform=='win32' else 'bin/python')
+inside_venv=Path(sys.prefix).resolve()==venv_path.resolve()
+def qt_available():
+    try:
+        return importlib.util.find_spec('PySide6.QtWebEngineWidgets') is not None and importlib.util.find_spec('PySide6.QtWebChannel') is not None
+    except (ImportError, ModuleNotFoundError):
+        return False
+if not qt_available() and not inside_venv:
+    if '--install' in flags:
+        if not venv_python.exists():
+            venv.EnvBuilder(with_pip=True).create(venv_path)
+        subprocess.run([str(venv_python),'-m','pip','install','PySide6'],check=True)
+    if venv_python.exists():
+        code=html_path.read_text(encoding='utf-8').split(chr(60)+'script id='+chr(34)+'native-browser-host'+chr(34)+' type='+chr(34)+'text/plain'+chr(34)+'>',1)[1].split(chr(60)+'/script>',1)[0]
+        raise SystemExit(subprocess.call([str(venv_python),'-c',code,str(html_path),*sys.argv[2:]]))
+if '--check' in flags:
+    print(json.dumps({'runtime':'Qt WebEngine','python':sys.version,'executable':sys.executable,'ready':qt_available(),'source':str(html_path)},indent=2))
+    raise SystemExit(0)
+if not qt_available():
+    raise SystemExit('PySide6 Qt WebEngine is missing. Run the embedded native host setup command.')
+from PySide6.QtCore import QObject, Slot, QUrl, QStandardPaths
+from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout,
+    QHBoxLayout, QPushButton, QLineEdit, QLabel, QStackedWidget)
+from PySide6.QtWebEngineCore import QWebEngineProfile, QWebEnginePage
+from PySide6.QtWebEngineWidgets import QWebEngineView
+from PySide6.QtWebChannel import QWebChannel
+
+html_path=Path(sys.argv[1]).resolve()
+accounts=json.JSONDecoder().raw_decode(html_path.read_text(encoding='utf-8').split('objects:',1)[1])[0]
+app=QApplication([sys.argv[0]])
+app.setOrganizationName('Stormwater Intelligence')
+app.setApplicationName('Digital Environment')
+root=Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation))
+root.mkdir(parents=True,exist_ok=True)
+profile=QWebEngineProfile('Accounts',app)
+profile.setPersistentStoragePath(str(root/'BrowserProfile'))
+profile.setCachePath(str(root/'BrowserCache'))
+profile.setPersistentCookiesPolicy(QWebEngineProfile.PersistentCookiesPolicy.ForcePersistentCookies)
+
+class NativePage(QWebEnginePage):
+    def __init__(self, profile, window, parent=None):
+        super().__init__(profile,parent)
+        self.host_window=window
+    def createWindow(self, kind):
+        return self.host_window.new_popup()
+
+class Bridge(QObject):
+    def __init__(self, window):
+        super().__init__(window)
+        self.window=window
+    @Slot(str,str)
+    def openAccount(self, account_id, destination):
+        self.window.open_account(account_id, destination)
+
+class Environment(QMainWindow):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle('Digital Environment')
+        self.resize(1300,850)
+        self.accounts={'account-'+str(i+1):a for i,a in enumerate(accounts)}
+        self.views={}
+        self.popups=[]
+        self.current=None
+        self.stack=QStackedWidget()
+        self.setCentralWidget(self.stack)
+        self.scene=QWebEngineView()
+        self.scene_profile=QWebEngineProfile(self)
+        self.scene_page=QWebEnginePage(self.scene_profile,self.scene)
+        self.scene.setPage(self.scene_page)
+        self.channel=QWebChannel(self.scene_page)
+        self.bridge=Bridge(self)
+        self.channel.registerObject('browserHost',self.bridge)
+        self.scene_page.setWebChannel(self.channel)
+        self.stack.addWidget(self.scene)
+        self.portal=QWidget()
+        layout=QVBoxLayout(self.portal)
+        layout.setContentsMargins(0,0,0,0)
+        bar=QHBoxLayout()
+        layout.addLayout(bar)
+        self.title=QLabel('')
+        bar.addWidget(self.title)
+        for text,callback in [('Back',lambda:self.action('back')),('Forward',lambda:self.action('forward')),('Reload',lambda:self.action('reload')),('Home',self.home)]:
+            btn=QPushButton(text);btn.clicked.connect(callback);bar.addWidget(btn)
+        self.address=QLineEdit()
+        self.address.returnPressed.connect(self.navigate)
+        bar.addWidget(self.address,1)
+        go=QPushButton('Go');go.clicked.connect(self.navigate);bar.addWidget(go)
+        close=QPushButton('Close portal');close.clicked.connect(self.close_portal);bar.addWidget(close)
+        self.pages=QStackedWidget()
+        layout.addWidget(self.pages,1)
+        self.stack.addWidget(self.portal)
+        self.scene.load(QUrl.fromLocalFile(str(html_path)))
+    def make_view(self,parent=None):
+        v=QWebEngineView(parent)
+        v.setPage(NativePage(profile,self,v))
+        return v
+    def new_popup(self):
+        w=QMainWindow(self)
+        w.resize(950,750)
+        v=self.make_view(w)
+        w.setCentralWidget(v)
+        v.titleChanged.connect(w.setWindowTitle)
+        v.page().windowCloseRequested.connect(w.close)
+        self.popups.append(w)
+        w.show()
+        return v.page()
+    def open_account(self,aid,destination):
+        if aid not in self.accounts:return
+        url=QUrl(destination)
+        if not url.isValid() or url.scheme() not in ("http","https"):return
+        a=self.accounts[aid]
+        changed=a["url"]!=destination
+        a["url"]=destination
+        if aid not in self.views:
+            v=self.make_view(self.pages)
+            self.views[aid]=v
+            self.pages.addWidget(v)
+            v.urlChanged.connect(lambda url,k=aid:self.update_address(k,url))
+            v.load(QUrl(a['url']))
+        self.current=aid
+        v=self.views[aid]
+        if changed and v.url()!=url:v.load(url)
+        self.title.setText(a['name'])
+        self.address.setText(v.url().toString() or a['url'])
+        self.pages.setCurrentWidget(v)
+        self.stack.setCurrentWidget(self.portal)
+    def update_address(self,aid,url):
+        if self.current==aid:self.address.setText(url.toString())
+    def action(self,name):
+        if self.current:getattr(self.views[self.current],name)()
+    def navigate(self):
+        if self.current:
+            url=QUrl.fromUserInput(self.address.text())
+            if url.isValid() and url.scheme() in ('http','https'):
+                self.views[self.current].load(url)
+    def home(self):
+        if self.current:self.views[self.current].load(QUrl(self.accounts[self.current]['url']))
+    def close_portal(self):
+        self.current=None
+        self.stack.setCurrentWidget(self.scene)
+        self.scene.setFocus()
+
+window=Environment()
+window.show()
+sys.exit(app.exec())
+# END_NATIVE_HOST
+</script>
+<script id="puppeteer-host" type="text/plain">
+(async () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const os = require('node:os');
+  const { pathToFileURL } = require('node:url');
+  const { createRequire } = require('node:module');
+  const { spawnSync } = require('node:child_process');
+  const html = path.resolve(process.argv[1]);
+  const flags = new Set(process.argv.slice(2));
+  const source = fs.readFileSync(html, 'utf8');
+  const accounts = JSON.parse(source.match(/const scene=\{background:[^,]+,objects:(\[.*?\])\};/s)[1]);
+  const root = path.join(os.homedir(), '.digital-environment');
+  const runtime = path.join(root, 'node-runtime');
+  if(fs.existsSync(path.join(root,'chromium-cache'))&&!process.env.PUPPETEER_CACHE_DIR)process.env.PUPPETEER_CACHE_DIR=path.join(root,'chromium-cache');
+  const runtimeRequire = createRequire(path.join(runtime,'package.json'));
+  const executablePath = [process.env.CHROME_PATH,
+    process.env.PROGRAMFILES && path.join(process.env.PROGRAMFILES,'Google','Chrome','Application','chrome.exe'),
+    process.env['PROGRAMFILES(X86)'] && path.join(process.env['PROGRAMFILES(X86)'],'Google','Chrome','Application','chrome.exe'),
+    process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA,'Google','Chrome','Application','chrome.exe'),
+    '/usr/bin/chromium','/usr/bin/chromium-browser','/usr/bin/google-chrome','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+  ].find(p => p && fs.existsSync(p));
+  function resolveDriver() {
+    for (const name of ['puppeteer','puppeteer-core']) {
+      for (const loader of [runtimeRequire,require]) {
+        try { return { driver:loader(name),name,module:loader.resolve(name) }; }
+        catch(e) { if(e.code!=='MODULE_NOT_FOUND') throw e; }
+      }
+    }
+    return null;
+  }
+  function browserPath(found) {
+    if(executablePath) return executablePath;
+    try {const exe=found?.driver.executablePath();return exe&&fs.existsSync(exe)?exe:null;}catch{return null;}
+  }
+  let found=resolveDriver();
+  if(flags.has('--check')){
+    console.log(JSON.stringify({runtime:'Puppeteer',node:process.version,driver:found?.name??null,module:found?.module??null,chromium:browserPath(found),ready:!!(found&&browserPath(found)),source:html,accounts:accounts.length},null,2));
+    return;
+  }
+  if(flags.has('--install')&&(!found||!browserPath(found))){
+    fs.mkdirSync(runtime,{recursive:true});
+    const dir=path.dirname(process.execPath);
+    const npmCli=[path.join(dir,'node_modules','npm','bin','npm-cli.js'),path.resolve(dir,'..','lib','node_modules','npm','bin','npm-cli.js'),'/usr/share/nodejs/npm/bin/npm-cli.js'].find(p=>fs.existsSync(p));
+    const args=['install','--prefix',runtime,'puppeteer'];
+    const env={...process.env,PUPPETEER_CACHE_DIR:path.join(root,'chromium-cache')};
+    if(executablePath)env.PUPPETEER_SKIP_DOWNLOAD='true';else delete env.PUPPETEER_SKIP_DOWNLOAD;
+    const result=npmCli?spawnSync(process.execPath,[npmCli,...args],{stdio:'inherit',env}):process.platform!=='win32'?spawnSync('npm',args,{stdio:'inherit',env}):null;
+    if(!result||result.error||result.status!==0) throw Error('Puppeteer installation failed: '+(result?.error?.message??result?.status??'npm not found'));
+    process.env.PUPPETEER_CACHE_DIR=env.PUPPETEER_CACHE_DIR;
+    found=resolveDriver();
+  }
+  if(!found)throw Error('Puppeteer is not installed. Run the embedded Puppeteer setup command.');
+  const chrome=browserPath(found);
+  if(!chrome)throw Error('Chromium was not found. Run Puppeteer setup or supply CHROME_PATH.');
+  const browser = await found.driver.launch({headless:false,executablePath:chrome,
+    userDataDir:process.env.DIGITAL_ENVIRONMENT_PROFILE || path.join(root,'chromium-profile'),defaultViewport:null});
+  const scene = (await browser.pages())[0] || await browser.newPage();
+  await scene.exposeFunction('puppeteerOpenAccount', async (id,destination) => {
+    const index = /^account-(\d+)$/.exec(id);
+    const account = index && accounts[Number(index[1])-1];
+    if (!account) throw new Error('Unknown account');
+    const url=new URL(destination || account.url);
+    if(!['http:','https:'].includes(url.protocol))throw Error('Expected an HTTP or HTTPS destination');
+    const page = await browser.newPage();
+    await page.bringToFront();
+    await page.goto(url.href, {waitUntil:'domcontentloaded',timeout:0});
+    return {id,url:page.url()};
+  });
+  await scene.goto(pathToFileURL(html).href, {waitUntil:'domcontentloaded',timeout:0});
+  console.log('Digital Environment: Chromium is running.');
+})().catch(error=>{console.error(error);process.exitCode=1;});
+</script>
+<script id="playwright-host" type="text/plain">
+import asyncio, importlib.util, json, os, shutil, subprocess, sys
+from pathlib import Path
+from urllib.parse import urlsplit
+
+html_path = Path(sys.argv[1]).resolve()
+flags = set(sys.argv[2:])
+root = Path.home() / '.digital-environment'
+accounts = json.JSONDecoder().raw_decode(html_path.read_text(encoding='utf-8').split('objects:', 1)[1])[0]
+account_map = {'account-' + str(i + 1): a for i, a in enumerate(accounts)}
+
+def installed():
+    return importlib.util.find_spec('playwright') is not None
+
+def system_chromium():
+    paths = [os.environ.get('CHROME_PATH'), shutil.which('chromium'), shutil.which('google-chrome'),
+             shutil.which('chromium-browser'), '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome']
+    for key in ('PROGRAMFILES', 'PROGRAMFILES(X86)', 'LOCALAPPDATA'):
+        if os.environ.get(key):
+            paths.append(str(Path(os.environ[key]) / 'Google/Chrome/Application/chrome.exe'))
+    return next((str(Path(p).resolve()) for p in paths if p and Path(p).is_file()), None)
+
+if '--install' in flags and not installed():
+    subprocess.run([sys.executable, '-m', 'pip', 'install', 'playwright'], check=True)
+if not installed():
+    if '--check' in flags:
+        print(json.dumps({'runtime': 'Playwright', 'installed': False, 'ready': False}))
+        raise SystemExit(0)
+    raise SystemExit('Playwright is missing. Run the Playwright setup command.')
+
+from playwright.async_api import async_playwright
+
+async def main():
+    async with async_playwright() as pw:
+        executable = system_chromium()
+        bundled = Path(pw.chromium.executable_path)
+        if '--install' in flags and not executable and not bundled.is_file():
+            subprocess.run([sys.executable, '-m', 'playwright', 'install', 'chromium'], check=True)
+        ready = bool(executable or bundled.is_file())
+        if '--check' in flags:
+            print(json.dumps({'runtime': 'Playwright', 'installed': True, 'ready': ready,
+                'chromium': executable or str(bundled), 'accounts': len(accounts), 'source': str(html_path)}, indent=2))
+            return
+        if not ready:
+            raise RuntimeError('Chromium is missing. Run the Playwright setup command.')
+        profile = Path(os.environ.get('DIGITAL_ENVIRONMENT_PROFILE', str(root / 'playwright-profile')))
+        profile.mkdir(parents=True, exist_ok=True)
+        options = {'headless': False, 'no_viewport': True}
+        if executable:
+            options['executable_path'] = executable
+        context = await pw.chromium.launch_persistent_context(str(profile), **options)
+        closed = asyncio.Event()
+        context.on('close', lambda *_: closed.set())
+        scene = context.pages[0] if context.pages else await context.new_page()
+        async def open_account(account_id, destination=None):
+            account = account_map.get(account_id)
+            if account is None:
+                raise ValueError('Unknown account')
+            url = destination or account['url']
+            if urlsplit(url).scheme not in ('http', 'https'):
+                raise ValueError('Expected HTTP or HTTPS destination')
+            page = await context.new_page()
+            await page.bring_to_front()
+            await page.goto(url, wait_until='domcontentloaded', timeout=0)
+            return {'id': account_id, 'url': page.url, 'host': 'Playwright'}
+        await scene.expose_function('playwrightOpenAccount', open_account)
+        await scene.goto(html_path.as_uri(), wait_until='domcontentloaded', timeout=0)
+        print('Digital Environment: Playwright Chromium is running.', flush=True)
+        try:
+            await closed.wait()
+        finally:
+            if not closed.is_set():
+                await context.close()
+
+asyncio.run(main())
+</script>
+</body></html>
